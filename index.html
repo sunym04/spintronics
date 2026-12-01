@@ -1,0 +1,2772 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>自旋 · 电子自带的罗盘 | 零基础自旋电子学</title>
+<style>
+:root{
+  --paper:#f3f7fa; --card:#ffffff; --ink:#0d2333; --ink2:#2f4759; --muted:#5f7a8d; --faint:#8ba3b5;
+  --line:#dce7ef; --line2:#c6d7e3;
+  --blue:#1b6ca8; --blue-d:#134f7d; --blue-l:#e8f1f8;
+  --teal:#0d9488; --teal-l:#e4f5f2;
+  --red:#bf3b2b; --red-l:#fbeae7;
+  --amber:#a9620d; --amber-l:#fdf5e8;
+  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    linear-gradient(rgba(27,108,168,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27,108,168,.035) 1px, transparent 1px);
+  background-size:32px 32px;
+}
+canvas{display:block}
+a{color:var(--blue)}
+::selection{background:#cfe6f5}
+
+.progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;background:transparent}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--teal))}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;
+  padding:16px 30px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--faint);
+  background:linear-gradient(180deg,rgba(243,247,250,.94),rgba(243,247,250,0));backdrop-filter:blur(4px);pointer-events:none}
+.topbar b{color:var(--blue);font-weight:500}
+
+.rail{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:14px}
+.rail a{display:flex;align-items:center;gap:10px;justify-content:flex-end;font-family:var(--mono);font-size:10px;
+  letter-spacing:.12em;color:var(--faint);text-decoration:none}
+.rail a span{opacity:0;transform:translateX(6px);transition:.28s;white-space:nowrap;color:var(--muted)}
+.rail a::after{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--line2);transition:.28s}
+.rail a:hover span,.rail a.on span{opacity:1;transform:none}
+.rail a.on::after{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 4px rgba(27,108,168,.12)}
+
+.wrap{max-width:1160px;margin:0 auto;padding:0 30px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:110px 0 60px;overflow:hidden}
+.hero-inner{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;width:100%}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--teal);margin:0 0 24px}
+.kicker em{font-style:normal;color:var(--faint)}
+h1{font-family:var(--serif);font-size:clamp(64px,10vw,118px);line-height:.94;margin:0;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+h1 .lat{display:block;font-family:var(--mono);font-size:clamp(10px,1vw,12px);letter-spacing:.58em;color:var(--faint);
+  margin-bottom:24px;font-weight:400;text-indent:.58em}
+.sub{font-family:var(--serif);font-size:clamp(20px,2.1vw,26px);color:var(--ink2);margin:20px 0 0;letter-spacing:.04em}
+.lede{font-size:17px;line-height:1.95;color:var(--muted);max-width:36em;margin:26px 0 0}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:34px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--faint)}
+.hero-meta i{font-style:normal;color:var(--blue);opacity:.7}
+.hero-art{position:relative;aspect-ratio:1;max-width:420px;width:100%;justify-self:end}
+.hero-art canvas{width:100%;height:100%}
+.scroll-cue{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint)}
+.scroll-cue .bar{width:1px;height:40px;background:linear-gradient(180deg,transparent,var(--line2));animation:drop 2.6s infinite}
+@keyframes drop{0%{transform:scaleY(.2);transform-origin:top;opacity:0}40%{opacity:1}100%{transform:scaleY(1);transform-origin:top;opacity:0}}
+
+/* ---------- overview strip ---------- */
+.overview{padding:10px 0 90px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:28px}
+.ov{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 20px;position:relative}
+.ov .n{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--faint)}
+.ov h3{font-family:var(--serif);font-size:19px;margin:10px 0 8px;font-weight:600}
+.ov p{margin:0;font-size:13.5px;line-height:1.8;color:var(--muted)}
+.ov::before{content:"";position:absolute;left:22px;top:0;width:26px;height:2px;background:var(--blue)}
+
+/* ---------- acts ---------- */
+.act{position:relative;padding:96px 0 84px;border-top:1px solid var(--line);scroll-margin-top:10px}
+.act .wrap{position:relative}
+.numeral{position:absolute;right:0;top:-26px;font-family:var(--serif);font-size:120px;line-height:1;color:rgba(27,108,168,.07);
+  pointer-events:none;user-select:none;letter-spacing:-.04em}
+.act h2{font-family:var(--serif);font-size:clamp(28px,3.4vw,42px);line-height:1.3;margin:0 0 20px;font-weight:600;max-width:16em}
+.lead{font-size:17.5px;line-height:1.95;color:var(--ink2);max-width:60ch;margin:0 0 30px}
+.lead b{font-weight:600;color:var(--ink)}
+.lead .em{color:var(--blue);font-weight:600}
+.h2sub{font-family:var(--serif);font-size:17px;color:var(--muted);margin:-6px 0 26px;letter-spacing:.02em}
+.formula{margin:0 0 20px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  font-family:var(--mono);font-size:12.5px;line-height:2;color:var(--ink2);overflow-x:auto}
+.formula b{color:var(--blue);font-weight:500}
+.svgfig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center}
+.svgfig svg{max-width:100%;height:auto}
+
+.split{display:grid;grid-template-columns:1.6fr .4fr;gap:14px;align-items:stretch}
+.instrument{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--card);
+  box-shadow:0 20px 40px -34px rgba(13,35,51,.45)}
+.instrument canvas{width:100%;height:clamp(300px,38vw,420px)}
+.instrument.tall canvas{height:clamp(340px,42vw,470px)}
+.split .instrument{display:flex;flex-direction:column}
+.split .instrument.mini canvas{height:clamp(340px,42vw,470px)}
+.instrument .corner{position:absolute;width:9px;height:9px;border:1px solid rgba(27,108,168,.35);pointer-events:none}
+.instrument .tl{top:8px;left:8px;border-right:0;border-bottom:0}
+.instrument .tr{top:8px;right:8px;border-left:0;border-bottom:0}
+.instrument .bl{bottom:8px;left:8px;border-right:0;border-top:0}
+.instrument .br{bottom:8px;right:8px;border-left:0;border-top:0}
+.hud{position:absolute;top:16px;left:20px;display:flex;gap:24px;pointer-events:none;flex-wrap:wrap}
+.hud div{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--faint)}
+.hud b{display:block;font-family:var(--mono);font-size:16px;letter-spacing:.01em;color:var(--ink);margin-top:6px;font-weight:500}
+.hud b em{font-style:normal;font-size:11px;color:var(--muted);margin-left:3px}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px 30px;padding:18px 2px 0}
+.ctrl{display:flex;align-items:center;gap:11px}
+.ctrl label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted);white-space:nowrap}
+.ctrl output{font-family:var(--mono);font-size:12px;color:var(--ink);min-width:42px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:140px;height:3px;border-radius:2px;background:var(--line2);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--card);
+  border:2px solid var(--blue);box-shadow:0 1px 3px rgba(13,35,51,.25);transition:.18s}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--blue-l);transform:scale(1.12)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--card);border:2px solid var(--blue)}
+input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:8px}
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:8px 15px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink2);cursor:pointer;transition:.18s;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:8px 14px;border:0;background:transparent;color:var(--muted);cursor:pointer;transition:.18s}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+
+.notes{display:grid;grid-template-columns:1.5fr .5fr;gap:40px;margin-top:32px}
+.caption{font-size:14.5px;line-height:1.95;color:var(--muted);margin:0}
+.caption b{color:var(--ink2);font-weight:600}
+.caption code{font-family:var(--mono);font-size:12.5px;color:var(--blue-d);background:var(--blue-l);padding:1px 5px;border-radius:3px}
+.oneline{border-left:2px solid var(--teal);padding:2px 0 2px 16px;font-size:15px;line-height:1.85;color:var(--ink2);align-self:start}
+.oneline b{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--teal);margin-bottom:8px;font-weight:500}
+
+.myth{margin-top:26px;border:1px solid #f0d9c4;background:var(--amber-l);border-radius:10px;padding:18px 22px;display:grid;
+  grid-template-columns:96px 1fr;gap:16px;align-items:start}
+.myth b{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--amber);padding-top:3px}
+.myth p{margin:0;font-size:14px;line-height:1.85;color:#6b4a1f}
+.myth p s{text-decoration-color:rgba(169,98,13,.45)}
+
+/* ---------- toc ---------- */
+.toc{padding:6px 0 84px}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 46px;margin-top:26px}
+.toc-item{display:grid;grid-template-columns:40px 1fr;gap:14px;padding:15px 12px 15px 0;border-top:1px solid var(--line);
+  text-decoration:none;color:inherit;transition:.2s;border-radius:0}
+.toc-item:hover{background:rgba(27,108,168,.045);padding-left:10px}
+.toc-item .i{font-family:var(--mono);font-size:11px;color:var(--blue);padding-top:5px;letter-spacing:.06em}
+.toc-item .t{font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.45}
+.toc-item .d{grid-column:2;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6}
+.toc-item .d em{font-style:normal;color:var(--teal);font-family:var(--mono);font-size:10px;letter-spacing:.12em;margin-right:6px}
+.toc-item.wide{grid-column:1 / -1}
+
+/* ---------- part divider ---------- */
+.part{padding:86px 0 4px;border-top:2px solid var(--line2);margin-top:20px}
+.part .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--teal);margin:0 0 16px}
+.part h2{font-family:var(--serif);font-size:clamp(24px,2.8vw,34px);margin:0 0 14px;font-weight:600}
+.part p{max-width:62ch;color:var(--muted);font-size:15.5px;line-height:1.9;margin:0}
+
+/* ---------- timeline ---------- */
+.timeline{padding:96px 0 70px;border-top:1px solid var(--line)}
+.tl{position:relative;margin-top:44px;padding-left:26px}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line2)}
+.tl-item{position:relative;padding:0 0 26px 0;display:grid;grid-template-columns:92px 1fr;gap:18px;align-items:baseline}
+.tl-item::before{content:"";position:absolute;left:-25px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--card);border:2px solid var(--blue)}
+.tl-item .y{font-family:var(--mono);font-size:12px;color:var(--blue);letter-spacing:.04em}
+.tl-item p{margin:0;font-size:15px;color:var(--ink2);line-height:1.8}
+.tl-item p span{color:var(--muted);display:block;font-size:13.5px;margin-top:2px}
+
+/* ---------- devices ---------- */
+.devices{padding:96px 0 60px;border-top:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:36px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 22px;transition:.25s}
+.card:hover{border-color:rgba(27,108,168,.45);transform:translateY(-2px);box-shadow:0 18px 30px -26px rgba(13,35,51,.4)}
+.card .y{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--teal)}
+.card h3{font-family:var(--serif);font-size:18px;margin:10px 0 8px;font-weight:600}
+.card p{font-size:13px;line-height:1.8;color:var(--muted);margin:0}
+.card .kv{font-family:var(--mono);font-size:11px;color:var(--blue);margin-top:12px;letter-spacing:.04em}
+
+/* ---------- appendix ---------- */
+.appendix{padding:96px 0 40px;border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:36px}
+.gloss{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:14px;align-items:baseline}
+.gloss dt{font-family:var(--mono);font-size:12px;color:var(--blue);white-space:nowrap;letter-spacing:.02em}
+.gloss dd{margin:0;color:var(--muted);line-height:1.75}
+table.nums{width:100%;border-collapse:collapse;font-size:13.5px}
+table.nums th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);
+  font-weight:400;padding:0 0 10px;border-bottom:1px solid var(--line)}
+table.nums td{padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+table.nums td:first-child{font-family:var(--mono);font-size:12px;color:var(--muted);padding-right:16px;white-space:nowrap}
+table.nums td:last-child{font-family:var(--mono);font-size:12.5px;color:var(--blue-d);text-align:right;white-space:nowrap;padding-left:12px}
+
+footer{padding:60px 0 70px;border-top:1px solid var(--line);margin-top:70px;font-size:12.5px;line-height:1.9;color:var(--faint)}
+footer b{color:var(--muted);font-weight:500}
+footer p{margin:0 0 14px;max-width:80ch}
+
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:980px){
+  .split{grid-template-columns:1fr}
+  .hero-inner{grid-template-columns:1fr}
+  .hero-art{max-width:300px;justify-self:start;order:-1}
+  .notes,.two{grid-template-columns:1fr;gap:28px}
+  .rail{display:none}
+  .numeral{font-size:80px;top:-14px;opacity:.7}
+}
+@media (max-width:640px){
+  .wrap{padding:0 20px}
+  .act{padding:72px 0 56px}
+  .myth{grid-template-columns:1fr;gap:6px}
+  .tl-item{grid-template-columns:74px 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue .bar{animation:none}
+}
+
+/* ---------- modules ---------- */
+.module{padding:78px 0 8px;border-top:2px solid var(--line2);margin-top:18px}
+.mhead{display:flex;align-items:flex-start;gap:18px}
+.mic{width:46px;height:46px;border-radius:13px;background:var(--blue-l);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mic.teal{background:var(--teal-l);color:var(--teal)}
+.mtxt .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--teal);margin:0 0 6px}
+.mtxt h2{font-family:var(--serif);font-size:clamp(24px,2.9vw,34px);margin:0 0 8px;font-weight:600}
+.mdesc{font-size:13px;color:var(--muted);margin:0}
+.lvl{margin-left:auto;font-size:11px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);background:var(--card);white-space:nowrap}
+.lvl.a{color:var(--blue);border-color:rgba(27,108,168,.35);background:var(--blue-l)}
+.lvl.b{color:var(--teal);border-color:rgba(13,148,136,.35);background:var(--teal-l)}
+.mlead{max-width:66ch;color:var(--muted);font-size:15px;line-height:1.9;margin:18px 0 0}
+
+/* ---------- toc modules ---------- */
+.mods{display:grid;gap:12px;margin-top:26px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;transition:.25s}
+.mod:hover{border-color:rgba(27,108,168,.35)}
+.mod-h{display:flex;align-items:flex-start;gap:16px}
+.mod-h h3{font-family:var(--serif);font-size:18px;margin:0 0 4px;font-weight:600}
+.mod-h p{margin:0;font-size:12.5px;color:var(--muted)}
+.mod-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.mod-l a{font-size:13px;color:var(--ink2);text-decoration:none;border-bottom:1px solid transparent;transition:.2s}
+.mod-l a:hover{color:var(--blue);border-color:var(--blue)}
+.mod-l a b{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:400;margin-right:4px}
+
+/* ---------- guide + phenomenon ---------- */
+.guide{margin-top:26px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:18px 22px}
+.guide>b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--blue);margin-bottom:12px;font-weight:500}
+.guide ol{margin:0;padding:0;list-style:none;counter-reset:g}
+.guide li{counter-increment:g;font-size:14px;line-height:1.9;color:var(--ink2);padding-left:28px;position:relative;margin-bottom:5px}
+.guide li::before{content:counter(g);position:absolute;left:0;top:5px;width:17px;height:17px;border-radius:50%;border:1px solid var(--line2);color:var(--muted);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center}
+.phenom{margin-top:10px;border-left:2px solid var(--teal);background:var(--teal-l);border-radius:0 10px 10px 0;padding:16px 20px}
+.phenom b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--teal);margin-bottom:8px;font-weight:500}
+.phenom p{margin:0;font-size:14px;line-height:1.85;color:#14524b}
+
+/* ---------- primer ---------- */
+.primer{margin:0 0 22px;border:1px dashed var(--line2);border-radius:12px;padding:16px 20px;background:rgba(255,255,255,.65)}
+.primer b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--amber);margin-bottom:8px;font-weight:500}
+.primer p{margin:0 0 8px;font-size:14px;line-height:1.85;color:var(--ink2)}
+.primer p:last-child{margin-bottom:0}
+
+/* ---------- compare ---------- */
+.cmp{width:100%;border-collapse:collapse;margin-top:30px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+.cmp th{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);font-weight:500;text-align:left;padding:14px 18px;border-bottom:1px solid var(--line)}
+.cmp td{padding:13px 18px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;line-height:1.7}
+.cmp tr:last-child td{border-bottom:0}
+.cmp td:first-child{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.cmp .col-s{color:var(--blue)}
+
+/* ---------- module summary ---------- */
+.modsum{padding:8px 0 66px}
+.sum{border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:4px 14px 14px 4px;
+  background:linear-gradient(180deg,#ffffff,#f7fbfd);padding:26px 30px}
+.sum-h{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sum-h b{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--teal);font-weight:500}
+.sum-h span{font-family:var(--serif);font-size:18px;color:var(--ink)}
+.sum ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.sum li{font-size:14px;line-height:1.85;color:var(--ink2);padding-left:22px;position:relative}
+.sum li::before{content:"";position:absolute;left:5px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--teal);opacity:.5}
+.sum li b{color:var(--ink);font-weight:600}
+.sum-next{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-family:var(--mono);
+  font-size:11px;letter-spacing:.06em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="progress"><i id="bar"></i></div>
+<div class="topbar"><b>自旋 / SPIN</b><span>零基础自旋电子学 · 交互讲义</span></div>
+
+<nav class="rail" aria-label="章节导航">
+  <a href="#sec1"><span>空间量子化</span></a>
+  <a href="#sec2"><span>量子描述</span></a>
+  <a href="#sec3"><span>磁矩与 g</span></a>
+  <a href="#sec4"><span>进动与共振</span></a>
+  <a href="#sec5"><span>注入与扩散</span></a>
+  <a href="#sec6"><span>弛豫机制</span></a>
+  <a href="#sec7"><span>GMR</span></a>
+  <a href="#sec8"><span>TMR</span></a>
+  <a href="#sec9"><span>Rashba</span></a>
+  <a href="#sec10"><span>自旋霍尔</span></a>
+  <a href="#sec11"><span>STT / SOT</span></a>
+  <a href="#sec12"><span>能带反转</span></a>
+  <a href="#sec13"><span>边缘态</span></a>
+  <a href="#sec14"><span>表面态</span></a>
+  <a href="#sec15"><span>Berry 相位</span></a>
+  <a href="#sec16"><span>量子比特</span></a>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <p class="kicker">交互讲义 <em>/ an introduction to spintronics</em></p>
+      <h1><span class="lat">SPIN</span>自旋</h1>
+      <p class="sub">电子自带的罗盘</p>
+      <p class="lede">电子除了"带电"，还带一根极小的磁针。这根磁针只有两个朝向，可以被磁场转、被电流拨、被电阻读出来。把它当成一个全新的自由度来用，就有了自旋电子学——今天硬盘的读头、汽车里的传感器、正在商用的新型存储，都建立在这件事上。</p>
+      <p class="lede" style="margin-top:14px">这份讲义分五个模块、十六个知识点：从斯特恩–盖拉赫实验出发，先建立自旋的图像——它怎么被描述、怎么动、怎么流动、怎么被读出、怎么被控制；再进入能带与拓扑，看自旋如何变成一种受几何保护的量子资源。不需要量子力学基础，十二个演示都可以亲手拖一拖。</p>
+      <div class="hero-meta"><span><i>01</i> 约 40 分钟</span><span><i>02</i> 16 个知识点 · 12 个交互</span><span><i>03</i> 单文件 · 可离线</span><span><i>04</i> 键盘可用</span></div>
+    </div>
+    <div class="hero-art"><canvas id="heroCanvas" aria-label="一枚缓慢进动的罗盘指针"></canvas></div>
+  </div>
+  <div class="scroll-cue"><span>向下</span><i class="bar"></i></div>
+</header>
+
+<main>
+
+<!-- ============ 引入 ============ -->
+<section class="intro" id="intro">
+  <div class="wrap reveal">
+    <p class="kicker">引入 <em>/ 两种电子学</em></p>
+    <h2 style="font-family:var(--serif);font-size:clamp(28px,3.4vw,42px);margin:0 0 16px;font-weight:600">从"搬电荷"到"转自旋"</h2>
+    <p class="lead">过去七十年的电子学，本质上是<b>搬电荷</b>：给电容充放电表示 0 和 1，用电压控制晶体管开关。这条路走到今天遇到两道墙——器件缩到几纳米，漏电流和发热都压不住。自旋提供了另一条路：不搬电荷，只转方向。</p>
+    <table class="cmp">
+      <tr><th></th><th>传统电子学</th><th class="col-s">自旋电子学</th></tr>
+      <tr><td>信息载体</td><td>电荷的有无与多少</td><td class="col-s">自旋的朝向</td></tr>
+      <tr><td>操控方式</td><td>电压、电流</td><td class="col-s">磁场、自旋极化电流、自旋轨道矩</td></tr>
+      <tr><td>存储</td><td>电容电荷，断电即失</td><td class="col-s">磁化方向，断电保持</td></tr>
+      <tr><td>读取</td><td>电压或电流阈值</td><td class="col-s">磁电阻（GMR / TMR）</td></tr>
+      <tr><td>功耗</td><td>每次充放电都要能量</td><td class="col-s">只在翻转时耗能，保持不耗能</td></tr>
+      <tr><td>瓶颈</td><td>漏电、发热、量子隧穿</td><td class="col-s">退相干、热扰动、写入电流</td></tr>
+    </table>
+    <p class="caption" style="margin-top:22px">一句话：自旋电子学不是要取代 CMOS，而是补上 CMOS 最缺的两块——<b>非易失</b>与<b>低功耗</b>。后面十六个知识点，讲的都是"怎么把自旋的方向变成可读写的信号"。</p>
+  </div>
+</section>
+
+<!-- ============ 速览 ============ -->
+<section class="overview" id="overview">
+  <div class="wrap reveal">
+    <p class="kicker">60 秒速览 <em>/ 先建立四个直觉</em></p>
+    <div class="ov-grid">
+      <div class="ov"><p class="n">01</p><h3>自旋是内禀的</h3><p>它不来自电子的"转动"，而是电子与生俱来的角动量：大小是 (√3/2)ħ，而沿任意轴的投影只有 ±ħ/2。就像电荷一样，是粒子的一个标签。</p></div>
+      <div class="ov"><p class="n">02</p><h3>沿选定轴只有两个结果</h3><p>选定一个轴去测自旋的投影，结果只有 +ħ/2 或 −ħ/2，没有中间值。但"朝向"本身可以指向空间任意方向——两个，是某一次测量允许的结果。</p></div>
+      <div class="ov"><p class="n">03</p><h3>它自带磁矩</h3><p>自旋对应一个磁矩 μ ≈ −g·μ<sub>B</sub>·S/ħ，g ≈ 2.002。所以自旋能被磁场抓住、能进动、能级会劈裂。</p></div>
+      <div class="ov"><p class="n">04</p><h3>它能记住方向</h3><p>磁化方向可以稳定保持，于是能存 0 和 1；翻转它需要能量，读它只需要测电阻。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 目录 ============ -->
+<section class="toc" id="toc">
+  <div class="wrap reveal">
+    <p class="kicker">目录 <em>/ 五个学习模块 · 十六个知识点</em></p>
+    <div class="mods">
+      <div class="mod">
+        <div class="mod-h"><span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/></svg></span><div><h3>模块一 · 认识自旋</h3><p>§1–3 · 空间量子化、量子态、磁矩</p></div><span class="lvl a">入门</span></div>
+        <div class="mod-l"><a href="#sec1"><b>§1</b>斯特恩–盖拉赫实验</a><a href="#sec2"><b>§2</b>泡利矩阵与 Bloch 球</a><a href="#sec3"><b>§3</b>磁矩、g 因子与塞曼分裂</a></div>
+      </div>
+      <div class="mod">
+        <div class="mod-h"><span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,15 6,7 10,17 14,5 18,15 22,10"/></svg></span><div><h3>模块二 · 自旋如何运动与传输</h3><p>§4–6 · 进动、共振、注入、扩散与弛豫</p></div><span class="lvl a">基础</span></div>
+        <div class="mod-l"><a href="#sec4"><b>§4</b>拉莫尔进动与自旋共振</a><a href="#sec5"><b>§5</b>自旋注入与自旋扩散</a><a href="#sec6"><b>§6</b>自旋弛豫的微观机制</a></div>
+      </div>
+      <div class="mod">
+        <div class="mod-h"><span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3H4v18h4"/><path d="M16 3h4v18h-4"/><line x1="9" y1="12" x2="15" y2="12"/></svg></span><div><h3>模块三 · 如何读取自旋</h3><p>§7–8 · GMR、TMR 与磁隧道结</p></div><span class="lvl a">基础</span></div>
+        <div class="mod-l"><a href="#sec7"><b>§7</b>巨磁电阻</a><a href="#sec8"><b>§8</b>隧穿磁电阻与磁隧道结</a></div>
+      </div>
+      <div class="mod">
+        <div class="mod-h"><span class="mic teal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></svg></span><div><h3>模块四 · 如何利用电流控制自旋</h3><p>§9–11 · Rashba、自旋霍尔效应、STT 与 SOT</p></div><span class="lvl b">提高</span></div>
+        <div class="mod-l"><a href="#sec9"><b>§9</b>Rashba 自旋–轨道耦合</a><a href="#sec10"><b>§10</b>自旋霍尔效应</a><a href="#sec11"><b>§11</b>自旋转移矩与自旋轨道矩</a></div>
+      </div>
+      <div class="mod">
+        <div class="mod-h"><span class="mic teal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="4" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="11" y1="6" x2="6" y2="17"/><line x1="13" y1="6" x2="18" y2="17"/></svg></span><div><h3>模块五 · 拓扑与量子信息</h3><p>§12–16 · 拓扑绝缘体、Berry 相位、自旋量子比特</p></div><span class="lvl b">进阶选学</span></div>
+        <div class="mod-l"><a href="#sec12"><b>§12</b>能带反转与拓扑相变</a><a href="#sec13"><b>§13</b>量子自旋霍尔效应</a><a href="#sec14"><b>§14</b>拓扑表面态</a><a href="#sec15"><b>§15</b>Berry 相位</a><a href="#sec16"><b>§16</b>自旋量子比特</a></div>
+      </div>
+      <div class="mod">
+        <div class="mod-h"><span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="4" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="11" y1="6" x2="6" y2="17"/><line x1="13" y1="6" x2="18" y2="17"/></svg></span><div><h3>附录 · 术语与关键数字</h3><p>看懂这份讲义需要的全部词汇</p></div><span class="lvl">查阅</span></div>
+        <div class="mod-l"><a href="#appendix"><b>附</b>术语表 · 关键数字</a><a href="#timeline"><b>线</b>自旋的一百年</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ 时间线 ============ -->
+<section class="timeline" id="timeline">
+  <div class="wrap reveal">
+    <p class="kicker">时间线 <em>/ 自旋的一百年</em></p>
+    <h2 style="font-family:var(--serif);font-size:clamp(26px,3vw,36px);margin:0 0 12px;font-weight:600">从两条斑点，到一块芯片</h2>
+    <p style="max-width:62ch;color:var(--muted);font-size:15.5px;line-height:1.9;margin:0">先看一条线。自旋这个概念从一次"看不该出现的分裂"开始，用了六十年才变成能工程化的对象，又用了二十年变成芯片里的器件。后面每一节，都可以在这条线上找到位置。</p>
+    <div class="tl">
+      <div class="tl-item"><span class="y">1922</span><p>斯特恩–盖拉赫实验<span>银原子束在非均匀磁场中劈成两束，空间量子化第一次被看见。</span></p></div>
+      <div class="tl-item"><span class="y">1925</span><p>乌伦贝克与古兹密特提出"自旋"<span>为解释光谱的双重结构，给电子加上一个内禀角动量。</span></p></div>
+      <div class="tl-item"><span class="y">1928</span><p>狄拉克方程<span>自旋不再是补丁，而是相对论量子力学的自然结果，g ≈ 2 被自动给出。</span></p></div>
+      <div class="tl-item"><span class="y">1930s</span><p>布洛赫方程与铁磁理论<span>磁化动力学、畴壁、各向异性，自旋开始变成可工程化的对象。</span></p></div>
+      <div class="tl-item"><span class="y">1988</span><p>巨磁电阻（GMR）<span>Baibich 与 Fert、Grünberg 各自独立发现，自旋相关散射带来巨大电阻变化。</span></p></div>
+      <div class="tl-item"><span class="y">1990</span><p>Datta–Das 自旋晶体管<span>提出用 Rashba 耦合与栅压控制自旋进动，用电而非磁来控制自旋。</span></p></div>
+      <div class="tl-item"><span class="y">1997</span><p>GMR 读头量产<span>硬盘存储密度进入每年翻倍的时代。</span></p></div>
+      <div class="tl-item"><span class="y">2007</span><p>诺贝尔物理学奖<span>授予 Fert 与 Grünberg，表彰巨磁电阻的发现。</span></p></div>
+      <div class="tl-item"><span class="y">2007–09</span><p>拓扑绝缘体实验实现<span>Bi₂Se₃、Bi₂Te₃ 表面态被角分辨光电子能谱直接看到。</span></p></div>
+      <div class="tl-item"><span class="y">2010s–</span><p>自旋轨道矩、MRAM 商用<span>从"读"走向"写"，从传感器走向存储与计算。</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 模块一 ============ -->
+<section class="module" id="m一">
+  <div class="wrap reveal">
+    <div class="mhead">
+      <span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/></svg></span>
+      <div class="mtxt">
+        <p class="lbl">模块一</p>
+        <h2>认识自旋</h2>
+        <p class="mdesc">§1–3 · 空间量子化、量子态、磁矩</p>
+      </div>
+      <span class="lvl a">入门</span>
+    </div>
+    <p class="mlead">先回答一个问题：我们凭什么说自旋存在？从两条斑点开始，把它写成一个二态系统，再算出它该有的磁矩。</p>
+  </div>
+</section>
+
+
+
+<!-- ============ 1 ============ -->
+<section class="act" id="sec1">
+  <div class="wrap reveal">
+    <span class="numeral">01</span>
+    <p class="kicker">§ 1 <em>/ Stern–Gerlach · 1922</em></p>
+    <h2>斯特恩–盖拉赫实验：空间量子化</h2>
+    <p class="h2sub">一束银原子，被劈成了两束</p>
+    <p class="lead">这是自旋第一次"露面"。斯特恩和盖拉赫把银原子送进一个不均匀的磁场：如果原子里的磁矩可以任意取向，屏幕上应该是一条连续的晕带；他们看到的，却是清清楚楚的<b>两条</b>。空间取向被量子化了。</p>
+
+    <div class="primer">
+      <b>补充 · 角动量、磁矩与磁场梯度</b>
+      <p>任何带电荷的转动都伴随磁矩。经典关系是 <b>μ = γL</b>（γ 为旋磁比）；到了自旋这里，<b>μ = −g·μ<sub>B</sub>·S/ħ</b>。磁矩在磁场中的能量是 E = −μ·B，所以它"想"和磁场同向。</p>
+      <p>均匀磁场只给力矩（让磁矩进动），不给净力；只有<b>非均匀</b>磁场才把不同 μ<sub>z</sub> 的原子推向不同方向：<b>F<sub>z</sub> = μ<sub>z</sub>·∂B<sub>z</sub>/∂z</b>。银原子基态 5s¹，那个电子的轨道角动量为零，轨道磁矩也为零——屏幕上剩下的分裂，只可能来自自旋。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c1" aria-label="斯特恩-盖拉赫实验：银原子穿过非均匀磁场后打在屏幕上"></canvas>
+      <div class="hud">
+        <div>束斑数<b id="a1count">—</b></div>
+        <div>相对分裂 δ<b id="a1gap">1.00<em>a.u.</em></b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a1g">磁场梯度</label><input id="a1g" type="range" min="0" max="1.6" step="0.01" value="1"><output id="a1gv">1.00</output></div>
+      <div class="ctrl"><label for="a1v">原子速度</label><input id="a1v" type="range" min="260" max="820" step="10" value="520"><output id="a1vv">520</output></div>
+      <div class="seg" role="group" aria-label="磁矩模型">
+        <button id="a1q" aria-pressed="true">量子自旋</button>
+        <button id="a1cl" aria-pressed="false">经典磁矩</button>
+      </div>
+      <button class="btn" id="a1r">重置屏幕</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把"磁场梯度"拖到 0，观察束斑是否还会分裂。</li><li>把梯度调大，看两束之间的距离怎么变；再把"原子速度"调大，看它又怎么变。</li><li>切到"经典磁矩"，比较束斑的形状。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph1">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">银原子在非均匀磁场中受力 <code>F<sub>z</sub> = μ<sub>z</sub>·∂B<sub>z</sub>/∂z</code>，到屏幕上的偏转 <code>δ ∝ (∂B/∂z)/v²</code>。经典磁矩的 μ<sub>z</sub> 在 −μ<sub>B</sub> 与 +μ<sub>B</sub> 之间连续取值，屏幕上就是一条晕带；而真实的自旋只有 μ<sub>z</sub> = ±μ<sub>B</sub> 两个本征值，于是只有两束。<br>更关键的是：银原子基态是 5s¹，那个电子的轨道角动量 <code>l = 0</code>，轨道磁矩为零。剩下的磁矩不属于"绕核转"，只可能来自电子自身——这就是"自旋"。</p>
+      <div class="oneline"><b>一句话</b>自旋不是转得快或慢：沿某个轴去测，投影只有两个可能值，没有中间地带。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"自旋就是电子在自己转。"</s> 如果真是自转，要让一个半径 2.8×10⁻¹⁵ m 的小球带上 ħ/2 的角动量，表面速度得超过光速一百倍。自旋没有经典对应，把它想成"内禀角动量"就好——量纲对得上，图像对不上。</p></div>
+  </div>
+</section>
+
+<!-- ============ 2 : quantum description ============ -->
+<section class="act" id="sec2">
+  <div class="wrap reveal">
+    <span class="numeral">02</span>
+    <p class="kicker">§ 2 <em>/ 二态系统 · 泡利矩阵</em></p>
+    <h2>自旋的量子描述：泡利矩阵与 Bloch 球</h2>
+    <p class="h2sub">一个只有两个答案的问题，和一张球面地图</p>
+    <p class="lead">沿任意一个轴去测自旋，答案只有两个：+ħ/2 或 −ħ/2。这意味着一个电子的自旋态，用两个复数就装得下。把这两个数写成一个箭头，所有可能的纯态刚好铺满一个球面——<b>Bloch 球</b>。</p>
+
+    <div class="two" style="align-items:center;margin-top:0">
+      <div>
+        <p class="caption" style="margin-bottom:12px">任意纯态可以写成（去掉一个整体相位之后）：</p>
+        <div class="formula"><b>|ψ⟩ = cos(θ/2)|↑⟩ + e<sup>iφ</sup> sin(θ/2)|↓⟩</b><br>θ ∈ [0, π]，φ ∈ [0, 2π)，正好两个实参数</div>
+        <p class="caption" style="margin:18px 0 12px">θ、φ 就是球面上的极角与方位角。三个方向的测量对应三个泡利矩阵：</p>
+        <div class="formula">σ<sub>x</sub> = [[0, 1], [1, 0]]　σ<sub>y</sub> = [[0, −i], [i, 0]]　σ<sub>z</sub> = [[1, 0], [0, −1]]<br>⟨σ⟩ = (sinθ cosφ, sinθ sinφ, cosθ)</div>
+      </div>
+      <div class="svgfig">
+        <svg viewBox="0 0 230 230" width="100%" role="img" aria-label="Bloch 球示意">
+          <circle cx="115" cy="115" r="80" fill="#fbfdfe" stroke="#c6d7e3" stroke-width="1.2"/>
+          <ellipse cx="115" cy="115" rx="80" ry="27" fill="none" stroke="#dce7ef"/>
+          <ellipse cx="115" cy="115" rx="27" ry="80" fill="none" stroke="#dce7ef"/>
+          <line x1="115" y1="25" x2="115" y2="205" stroke="#c6d7e3" stroke-dasharray="3 5"/>
+          <line x1="25" y1="115" x2="205" y2="115" stroke="#c6d7e3" stroke-dasharray="3 5"/>
+          <line x1="115" y1="115" x2="168" y2="66" stroke="#1b6ca8" stroke-width="2.2"/>
+          <circle cx="168" cy="66" r="4.5" fill="#1b6ca8"/>
+          <circle cx="115" cy="115" r="3" fill="#0d2333"/>
+          <text x="121" y="22" font-size="12" fill="#5f7a8d" font-family="Consolas,monospace">|↑⟩</text>
+          <text x="121" y="218" font-size="12" fill="#5f7a8d" font-family="Consolas,monospace">|↓⟩</text>
+          <text x="207" y="110" font-size="12" fill="#5f7a8d" font-family="Consolas,monospace">|+⟩</text>
+          <text x="176" y="62" font-size="11" fill="#1b6ca8" font-family="Consolas,monospace">|ψ⟩</text>
+        </svg>
+      </div>
+    </div>
+
+        <div class="primer">
+      <b>补充 · 量子测量</b>
+      <p>测量不是"读出原本就有的值"，而是把态<b>投影</b>到被测物理量的本征态上。沿 z 轴测得到 +ħ/2，测完的态就是 |↑⟩；紧接着沿 x 轴测，结果又会是 ±ħ/2 各一半——因为 |↑⟩ 不是 σ<sub>x</sub> 的本征态。</p>
+      <p>这就是"不对易"：σ<sub>x</sub>σ<sub>z</sub> ≠ σ<sub>z</sub>σ<sub>x</sub>。两个方向的投影不能同时确定，不确定性关系由此而来。斯特恩–盖拉赫装置串接起来，能直接看到这一点：中间加一块 x 方向的磁铁，后面的 z 方向束斑就会被"洗掉"重来。</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">泡利矩阵满足 <code>σ<sub>i</sub>σ<sub>j</sub> = δ<sub>ij</sub> + iε<sub>ijk</sub>σ<sub>k</sub></code>，它们生成 SU(2)，是自旋的全部代数。一个常被忽略的结论：自旋 1/2 绕任意轴转 2π 之后不回到自身，而是变成 −|ψ⟩；要转 4π 才复原。这不是数学游戏——中子干涉实验直接测到了这个 −1。</p>
+      <div class="oneline"><b>一句话</b>两个数（θ、φ）就装下了自旋的全部信息，这是所有自旋实验与量子比特的通用语言。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"Bloch 球上的点是电子在空间里的位置。"</s> 不是。球面是<b>状态空间</b>：半径恒为 1，球面上每一点是一个纯态；球内的点对应混合态——退相干之后，自旋箭头会缩进球里。</p></div>
+  </div>
+</section>
+
+<!-- ============ 3 : magnetic moment ============ -->
+<section class="act" id="sec3">
+  <div class="wrap reveal">
+    <span class="numeral">03</span>
+    <p class="kicker">§ 3 <em>/ 磁矩 · g 因子 · 塞曼效应</em></p>
+    <h2>磁矩、g 因子与塞曼分裂</h2>
+    <p class="h2sub">那个"2"，是相对论留下的签名</p>
+    <p class="lead">自旋带磁矩。经典地，一个带电体转动时，磁矩与角动量之比是 e/2m；电子实测却接近它的两倍。这个"2"来自狄拉克方程，而比 2 多出的 0.0023 来自量子电动力学——它是物理学中被检验得最精确的数字之一。</p>
+
+    <div class="formula"><b>μ = −g · μ<sub>B</sub> · S / ħ</b>　　g<sub>e</sub> = 2.00231930436256(35)</div>
+
+    <div class="two" style="margin-top:26px">
+      <div>
+        <p class="caption" style="margin-bottom:14px">g 因子并不都等于 2——粒子的内部结构会让它偏离：</p>
+        <table class="nums">
+          <tr><th>粒子</th><th>g 因子</th></tr>
+          <tr><td>电子 e⁻</td><td>2.002319</td></tr>
+          <tr><td>缪子 μ⁻</td><td>2.002332</td></tr>
+          <tr><td>质子 p</td><td>5.585695</td></tr>
+          <tr><td>中子 n</td><td>−3.826085</td></tr>
+        </table>
+      </div>
+      <div>
+        <p class="caption" style="margin-bottom:12px">放进磁场，两个朝向的能量差为：</p>
+        <div class="formula">ΔE = g μ<sub>B</sub> B<br><br>B = 1 T → 0.116 meV<br>≈ 1.35 K ≈ 28 GHz</div>
+        <p class="caption">这就是<b>塞曼分裂</b>。1 T 只对应 1.35 K 的能量，意味着自旋很容易被热噪声打乱——这也是自旋器件常要低温工作、或要用足够的磁各向异性把方向"钉住"的原因。</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <p class="caption">g − 2 ≈ 0.00232，这个"反常磁矩"来自电子与真空涨落的相互作用，理论值与实验值在小数点后十位一致。也正因为 g 不为 1，自旋的磁矩比同样角动量的轨道磁矩大一倍——在磁性材料里，这正是磁性的主要来源。</p>
+      <div class="oneline"><b>一句话</b>自旋的磁矩是"两倍"的，这个 2 不是巧合，是相对论量子力学的必然。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"g = 2 是精确值。"</s> 狄拉克方程给出的 2 只是一阶近似。精确值是 2.002319…，多出来的部分来自量子涨落，已被测量到 12 位有效数字——这是 QED 最硬的证据之一。</p></div>
+  </div>
+</section>
+
+<!-- ============ 模块二 ============ -->
+<section class="modsum">
+  <div class="wrap reveal">
+    <aside class="sum">
+      <div class="sum-h"><b>模块一 · 小结</b><span>认识自旋</span></div>
+      <ul><li>自旋是<b>内禀</b>角动量：大小 (√3/2)ħ，沿任一轴的投影只有 ±ħ/2。它不是"电子在转"。</li><li>两个参数 (θ, φ) 就描述了全部纯态——这就是 <b>Bloch 球</b>；测量会把态投影到被测方向的本征态上。</li><li>自旋带磁矩 <b>μ = −gμ<sub>B</sub>S/ħ</b>，g ≈ 2.002；在磁场中能级劈裂 <b>ΔE = gμ<sub>B</sub>B</b>。</li><li>换算记住：1 T ↔ 0.116 meV ↔ 1.35 K ↔ 28 GHz。</li></ul>
+      <p class="sum-next">下一模块 → 它在磁场里怎么进动、怎么被微波翻转、怎么扩散。</p>
+    </aside>
+  </div>
+</section>
+
+<section class="module" id="m二">
+  <div class="wrap reveal">
+    <div class="mhead">
+      <span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,15 6,7 10,17 14,5 18,15 22,10"/></svg></span>
+      <div class="mtxt">
+        <p class="lbl">模块二</p>
+        <h2>自旋如何运动与传输</h2>
+        <p class="mdesc">§4–6 · 进动、共振、注入、扩散与弛豫</p>
+      </div>
+      <span class="lvl a">基础</span>
+    </div>
+    <p class="mlead">有了自旋，接下来看它怎么动：在磁场里进动、被微波翻转、在材料里扩散，以及为什么会"忘记"方向。</p>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="act" id="sec4">
+  <div class="wrap reveal">
+    <span class="numeral">04</span>
+    <p class="kicker">§ 4 <em>/ 拉莫尔进动 · 自旋共振 · 弛豫</em></p>
+    <h2>拉莫尔进动、自旋共振与弛豫</h2>
+    <p class="h2sub">磁场一开，磁针开始绕圈</p>
+    <p class="lead">把自旋放进磁场，它不会立刻倒向磁场，而是像陀螺一样绕着磁场方向<b>进动</b>。进动角频率只由磁场决定：<span class="em">ω = γB</span>，γ ≈ 1.76×10¹¹ rad·s⁻¹·T⁻¹。换成我们常说的"频率"，就是 <b>f = ω/2π ≈ 28 GHz/T</b>。这个数字是自旋电子学的"心跳"——磁性共振、MRI、量子比特操控，都跑在这个频率上。</p>
+
+    <div class="split">
+      <figure class="instrument tall" style="margin:0">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <canvas id="c2" aria-label="Bloch 球上的自旋进动与回波重聚"></canvas>
+        <div class="hud">
+          <div>进动频率<b id="a2w">28.0<em>GHz</em></b></div>
+          <div>相干度 S<b id="a2coh">1.00</b></div>
+        </div>
+      </figure>
+      <figure class="instrument mini" style="margin:0">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <canvas id="c2b" aria-label="塞曼能级随磁场劈裂"></canvas>
+        <div class="hud" style="left:16px;top:14px"><div>塞曼劈裂<b id="a2z">—</b></div></div>
+      </figure>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a2b">磁场 B</label><input id="a2b" type="range" min="0.3" max="2" step="0.01" value="1"><output id="a2bv">1.00</output></div>
+      <div class="ctrl"><label for="a2d">不均匀 ΔB/B</label><input id="a2d" type="range" min="0" max="0.5" step="0.01" value="0.12"><output id="a2dv">0.12</output></div>
+      <button class="btn" id="a2echo">发射 180° 回波脉冲</button>
+      <button class="btn" id="a2pause">暂停</button>
+      <button class="btn" id="a2reset">重置</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把"不均匀 ΔB/B"调到 0，看自旋云是否还会散开。</li><li>等相干度掉到 0.2 以下，再按"发射 180° 回波脉冲"。</li><li>改变磁场 B，观察进动快慢与右侧塞曼分裂的关系。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph4">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">自旋态可以画在 <b>Bloch 球</b>上：球面上每一点对应一个朝向。磁场里的自旋绕 B 进动，频率 <code>ω = γB</code>，γ = gμ<sub>B</sub>/ħ。它对应的能量是 <code>E = ±½gμ<sub>B</sub>B</code>——两个能级的间隔随磁场线性增大（右图），所以只要施加频率恰好等于 ω 的交变场，就能让自旋在两个朝向之间翻转，这就是<b>电子自旋共振</b>。<br>但真实的自旋总会"散开"：磁场的微小不均匀让每个自旋的进动快慢略有不同，一群自旋很快丢失相位，信号衰减——这叫 <b>T₂*</b>。加上自旋-晶格弛豫 T₁，就是自旋寿命的两个基本时间尺度。</p>
+      <div class="oneline"><b>一句话</b>自旋可以转、可以翻，也可以被"救"回来——在半路给它一个 180° 脉冲，散开的相位会原路倒带，重新聚拢。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"磁场会把自旋掰到和磁场同向。"</s> 静磁场只让它进动，不改变它朝向 B 的夹角。要让自旋真正翻转，需要的是<b>共振的</b>交变场（或者一个足够快的脉冲），而不是更强更久的静磁场。</p></div>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="act" id="sec5">
+  <div class="wrap reveal">
+    <span class="numeral">05</span>
+    <p class="kicker">§ 5 <em>/ 自旋注入 · 自旋扩散</em></p>
+    <h2>自旋注入与自旋扩散</h2>
+    <p class="h2sub">自旋会流动，但流不远</p>
+    <p class="lead">既然自旋能带电子的"信息"，那它能不能像电流一样从一处送到另一处？可以——这叫<b>自旋流</b>。但自旋很脆弱：一旦电子被散射、进动被打乱，方向信息就丢了。于是有了自旋电子学里最重要的一个长度：<span class="em">自旋扩散长度 λ<sub>sf</sub></span>。</p>
+
+    <div class="primer">
+      <b>补充 · 铁磁体与非磁体</b>
+      <p>铁磁体（Fe、Co、Ni）里，交换作用让相邻自旋自发平行，宏观上出现<b>自发磁化</b>；温度超过居里点，热涨落打乱排列，就退化成顺磁体。非磁金属（Cu、Ag、Al）没有这种自发排列，自旋↑和自旋↓的电子数相等。</p>
+      <p>自旋注入，就是把铁磁体里"多出来的那部分自旋"推进非磁体。难点在于<b>电导率失配</b>：铁磁体与半导体的电导率差好几个量级，极化电流一到界面就大幅反射，注入效率很低。这也是为什么要插入隧穿势垒或使用自旋霍尔材料。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c3" aria-label="铁磁体向非磁金属注入自旋，自旋积累随距离指数衰减"></canvas>
+      <div class="hud">
+        <div>界面自旋积累 Δμ<b id="a3acc">—</b></div>
+        <div>扩散长度 λ<sub>sf</sub><b id="a3lam">—</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a3p">注入极化 P</label><input id="a3p" type="range" min="0" max="0.9" step="0.01" value="0.6"><output id="a3pv">0.60</output></div>
+      <div class="ctrl"><label for="a3l">扩散长度 λ<sub>sf</sub></label><input id="a3l" type="range" min="0.1" max="2.2" step="0.01" value="0.7"><output id="a3lv">0.70</output></div>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把"注入极化 P"拖到 0，界面上还有自旋积累吗？</li><li>增大 λ<sub>sf</sub>，看自旋能传出多远。</li><li>把 λ<sub>sf</sub> 调到最小，比较"十几个纳米"和"几微米"的差别。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph5">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">铁磁体里自旋↑和自旋↓的电子数目不等，于是电流带上自旋极化。这里要分清两个量：<b>载流子密度极化率</b> <code>P<sub>n</sub> = (n<sub>↑</sub>−n<sub>↓</sub>)/(n<sub>↑</sub>+n<sub>↓</sub>)</code>，和真正描述电流的<b>电流极化率</b> <code>P<sub>j</sub> = (j<sub>↑</sub>−j<sub>↓</sub>)/(j<sub>↑</sub>+j<sub>↓</sub>)</code>。两者只有在两种自旋迁移率相同时才相等；一般情形下 P<sub>j</sub> 更小，因为自旋↓的电子往往被散射得更厉害。<br>把极化电流注入非磁金属，界面处会堆积起自旋，形成化学势差 Δμ = μ<sub>↑</sub> − μ<sub>↓</sub>；离开界面后按指数衰减：<code>Δμ(x) = Δμ<sub>0</sub>·e<sup>−x/λ<sub>sf</sub></sup></code>，其中 <code>λ<sub>sf</sub> = √(Dτ<sub>sf</sub>)</code>。<br>室温下铜的 λ<sub>sf</sub> 约几百纳米，铝在低温下可到微米量级，而铂只有几个纳米——所以"自旋信息"的传输距离，往往决定了器件能做多小。</p>
+      <div class="oneline"><b>一句话</b>自旋能扩散，但只能扩散几个 λ<sub>sf</sub>。这个长度由材料决定，也是自旋器件的尺寸下限。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"自旋流就是自旋极化电流。"</s> 两者不同：自旋极化电流是"净电荷在流动，且携带自旋偏向"；纯自旋流则是自旋↑向一边、自旋↓向另一边，<b>净电荷为零</b>。自旋霍尔效应产生的就是后者。</p></div>
+  </div>
+</section>
+
+<!-- ============ 6 : relaxation ============ -->
+<section class="act" id="sec6">
+  <div class="wrap reveal">
+    <span class="numeral">06</span>
+    <p class="kicker">§ 6 <em>/ Elliott–Yafet · Dyakonov–Perel · 超精细</em></p>
+    <h2>自旋弛豫的微观机制</h2>
+    <p class="h2sub">方向是怎么丢掉的</p>
+    <p class="lead">自旋迟早会"忘记"自己朝哪。忘记的方式不止一种，而且不同机制对材料纯度的依赖<b>恰好相反</b>——这决定了你在什么材料里该做什么器件。</p>
+
+    <div class="ov-grid" style="margin-top:0">
+      <div class="ov"><p class="n">机制 A</p><h3>Elliott–Yafet</h3><p>自旋–轨道耦合把 |↑⟩ 与 |↓⟩ 的波函数混在一起，<b>一次动量散射就顺带翻转自旋</b>。金属中最常见。</p><p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:var(--blue)">τ<sub>sf</sub> ∝ τ<sub>p</sub>　越干净（散射越少），自旋活得越久</p></div>
+      <div class="ov"><p class="n">机制 B</p><h3>Dyakonov–Perel</h3><p>每个电子的有效磁场随动量而变，进动快慢不同，相位逐渐散开。<b>散射反而打断进动、延长寿命</b>。半导体中常见。</p><p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:var(--blue)">τ<sub>sf</sub> ∝ τ<sub>p</sub><sup>−1</sup>　越脏（散射越多），反而越稳</p></div>
+      <div class="ov"><p class="n">机制 C</p><h3>超精细相互作用</h3><p>电子自旋与周围核自旋耦合。核磁矩虽小，但数目巨大，在量子点和局域自旋中是主要限制。</p><p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:var(--blue)">τ<sub>sf</sub> 与同位素纯度强相关</p></div>
+    </div>
+
+    <div class="notes" style="margin-top:34px">
+      <p class="caption">两种散射机制的"纯度依赖"正好相反，于是有一个交叉点：在某个散射率下自旋寿命最长。这也是自旋电子学里选材料的基本权衡——<b>太干净</b>，Dyakonov–Perel 机制下的自旋会因进动失相而很快散掉；<b>太脏</b>，Elliott–Yafet 机制又会把自旋翻掉。<br>室温下铜的 τ<sub>sf</sub> 约 10 ps（对应 λ<sub>sf</sub> ≈ 300 nm），半导体可到 ns 量级，硅量子点里的电子自旋可以活到毫秒。</p>
+      <div class="oneline"><b>一句话</b>自旋寿命不是一个数，而是一场"越干净越好"和"越脏越好"之间的拔河。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"材料越纯，自旋寿命一定越长。"</s> 只有在 Elliott–Yafet 主导时才成立。在 Dyakonov–Perel 主导的半导体里，适度散射反而会打断进动、延长自旋寿命——这就是所谓的"运动窄化"。</p></div>
+  </div>
+</section>
+
+<!-- ============ 模块三 ============ -->
+<section class="modsum">
+  <div class="wrap reveal">
+    <aside class="sum">
+      <div class="sum-h"><b>模块二 · 小结</b><span>自旋如何运动与传输</span></div>
+      <ul><li>磁场只让自旋<b>进动</b>，角频率 ω = γB；要真正翻转，需要共振的交变场，或一个短脉冲。</li><li>弛豫有两个时间尺度：<b>T₁</b>（能量弛豫）与 <b>T₂</b>（相位弛豫）；回波脉冲能把 T₂* 的可逆部分救回来。</li><li>自旋能注入、能扩散，但只能走几个 <b>λ<sub>sf</sub> = √(Dτ<sub>sf</sub>)</b>；这个长度由材料决定。</li><li>弛豫机制里 EY 与 DP 对纯度的依赖<b>相反</b>，所以"越干净越好"并不总成立。</li></ul>
+      <p class="sum-next">下一模块 → 把自旋方向变成可测量的电阻。</p>
+    </aside>
+  </div>
+</section>
+
+<section class="module" id="m三">
+  <div class="wrap reveal">
+    <div class="mhead">
+      <span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3H4v18h4"/><path d="M16 3h4v18h-4"/><line x1="9" y1="12" x2="15" y2="12"/></svg></span>
+      <div class="mtxt">
+        <p class="lbl">模块三</p>
+        <h2>如何读取自旋</h2>
+        <p class="mdesc">§7–8 · GMR、TMR 与磁隧道结</p>
+      </div>
+      <span class="lvl a">基础</span>
+    </div>
+    <p class="mlead">自旋方向要能变成电信号，器件才有用。这一模块讲两种机制：自旋相关散射与自旋相关隧穿。</p>
+  </div>
+</section>
+
+<!-- ============ 7 : GMR ============ -->
+<section class="act" id="sec7">
+  <div class="wrap reveal">
+    <span class="numeral">07</span>
+    <p class="kicker">§ 7 <em>/ GMR · 1988 · 2007 诺贝尔物理学奖</em></p>
+    <h2>巨磁电阻：自旋相关散射</h2>
+    <p class="h2sub">两层磁铁，夹角决定电阻</p>
+    <p class="lead">铁磁金属里，自旋↑和自旋↓的电子受到的散射强度不一样。把两层磁性材料叠起来，一层磁化方向固定、另一层自由转动：两层平行时电流顺畅，反平行时被卡住。电阻一下变了百分之几十——这就是<b>巨磁电阻</b>，它让硬盘容量在十年里翻了几百倍。</p>
+
+        <div class="primer">
+      <b>补充 · 磁化方向</b>
+      <p>铁磁体里，相邻原子的自旋通过交换作用自发平行排列，宏观上表现为<b>磁化 M</b>——单位体积的磁矩，既有大小也有方向。块体材料会分成许多<b>磁畴</b>，每个畴内 M 一致、畴间取向不同，整体不显磁性；加外场会让畴壁移动、畴转向，这就是"充磁"。</p>
+      <p>要让 M 稳定指向某个方向，靠的是<b>磁各向异性</b>：形状（细长样品沿长轴更省能量）、晶体（易磁化轴）、界面。GMR 里的"钉扎层"就是用反铁磁耦合把 M 钉死，只让自由层随外场转——没有这个"一个动、一个不动"，就不会有磁电阻。</p>
+    </div>
+
+<figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c4" aria-label="自旋阀结构示意与 R(θ) 曲线"></canvas>
+      <div class="hud">
+        <div>R / R<sub>P</sub><b id="a4r">1.01</b></div>
+        <div>磁电阻 MR<b id="a4mr">28<em>%</em></b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a4th">磁化夹角 θ</label><input id="a4th" type="range" min="0" max="180" step="1" value="20"><output id="a4thv">20°</output></div>
+      <button class="btn" id="a4sweep">扫场</button>
+      <div class="seg" role="group" aria-label="器件类型">
+        <button id="a4g" aria-pressed="true">GMR 金属</button>
+        <button id="a4t" aria-pressed="false">TMR 隧道结</button>
+      </div>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把夹角调到 0° 和 180°，比较电阻。</li><li>按"扫场"，看 R(θ) 上的标记点怎么走。</li><li>切到"TMR 隧道结"，比较磁电阻比的变化。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph7">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">双电流模型把自旋↑、自旋↓看作两条并联的导电通道：<code>R = R<sub>↑</sub>R<sub>↓</sub>/(R<sub>↑</sub>+R<sub>↓</sub>)</code>。两层磁化夹角为 θ 时，<code>R(θ) = R<sub>P</sub> + ΔR·(1−cosθ)/2</code>：平行最小，反平行最大，中间是一条余弦。<br>金属自旋阀（GMR）的 ΔR/R 通常在 10%–50%；把中间层换成 1 nm 厚的绝缘体（MgO），电子靠<b>隧穿</b>过去，自旋依赖的透射率差别更大，TMR 可以做到 100%–600%。这也是今天 MRAM 的读出原理。</p>
+      <div class="oneline"><b>一句话</b>自旋方向可以被"翻译"成电阻值。所有自旋存储器，都是靠这一步来读的。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"磁电阻是磁场对电子施加的洛伦兹力。"</s> 洛伦兹力不做功，但它确实能偏转载流子、改变电荷输运（普通磁阻就是这么来的）。不过 GMR 的来源不是它，而是<b>自旋相关的散射</b>：自旋与磁化同向的电子散射弱，反向的散射强。本质是量子力学的交换作用，不是经典磁力。</p></div>
+  </div>
+</section>
+
+<!-- ============ 8 : TMR ============ -->
+<section class="act" id="sec8">
+  <div class="wrap reveal">
+    <span class="numeral">08</span>
+    <p class="kicker">§ 8 <em>/ TMR · 磁隧道结</em></p>
+    <h2>隧穿磁电阻与磁隧道结</h2>
+    <p class="h2sub">1 纳米的绝缘层，把灵敏度再放大一个量级</p>
+    <p class="lead">把 GMR 的中间层换成 1 nm 厚的绝缘体，电子不再"穿过"去，而是靠量子隧穿"渗"过去。隧穿概率取决于两侧费米面附近自旋电子的态密度；用 MgO 做势垒时，对称性筛选让平行态透射率极高、反平行态极低，磁电阻比可以做到百分之几百。</p>
+
+    <div class="primer">
+      <b>补充 · 经典粒子与量子隧穿</b>
+      <p>经典粒子撞上比自身能量更高的势垒，一定被反射——过不去。量子力学里，波函数在势垒内部按 <b>e<sup>−κx</sup></b> 指数衰减，仍有一个非零的透射概率，这就是<b>隧穿</b>。</p>
+      <p>厚度是最关键的参数：1 nm 的 MgO 不是一堵墙，而是一层极细的"筛子"。厚度每增加约 0.1 nm，隧穿电流就下降一个量级——所以隧道结必须做到原子级平整，也所以它天生就适合做高灵敏度传感器。</p>
+    </div>
+
+    <div class="two" style="align-items:center;margin-top:0">
+      <div class="svgfig">
+        <svg viewBox="0 0 320 200" width="100%" role="img" aria-label="磁隧道结的三层结构">
+          <rect x="40" y="22" width="230" height="42" rx="4" fill="#e8f1f8" stroke="#1b6ca8"/>
+          <text x="54" y="48" font-size="11" fill="#134f7d" font-family="sans-serif">自由层 M₂</text>
+          <line x1="186" y1="43" x2="246" y2="43" stroke="#1b6ca8" stroke-width="2"/>
+          <polygon points="252,43 243,38 243,48" fill="#1b6ca8"/>
+          <rect x="40" y="70" width="230" height="16" rx="3" fill="#fdf5e8" stroke="#a9620d"/>
+          <text x="54" y="82" font-size="10" fill="#a9620d" font-family="sans-serif">隧穿势垒 MgO · 约 1 nm</text>
+          <rect x="40" y="92" width="230" height="42" rx="4" fill="#fbeae7" stroke="#bf3b2b"/>
+          <text x="54" y="118" font-size="11" fill="#bf3b2b" font-family="sans-serif">钉扎层 M₁</text>
+          <line x1="186" y1="113" x2="246" y2="113" stroke="#bf3b2b" stroke-width="2"/>
+          <polygon points="252,113 243,108 243,118" fill="#bf3b2b"/>
+          <line x1="120" y1="64" x2="120" y2="92" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <polygon points="120,96 116,88 124,88" fill="#0d9488"/>
+          <text x="128" y="82" font-size="9" fill="#0d9488" font-family="monospace">隧穿</text>
+          <line x1="40" y1="160" x2="270" y2="160" stroke="#c6d7e3"/>
+          <text x="40" y="178" font-size="9" fill="#8ba3b5" font-family="monospace">横向尺寸已进入 10 nm 量级</text>
+        </svg>
+      </div>
+      <div>
+        <div class="formula"><b>TMR = 2P₁P₂ / (1 − P₁P₂)</b><br>Jullière 模型，P 为两侧自旋极化率</div>
+        <table class="nums">
+          <tr><th>结构</th><th>MR 比</th></tr>
+          <tr><td>金属自旋阀 GMR</td><td>10–50%</td></tr>
+          <tr><td>AlOₓ 隧道结</td><td>20–70%</td></tr>
+          <tr><td>MgO 隧道结</td><td>100–600%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="notes">
+      <p class="caption">GMR 与 TMR 的机制不同：前者是<b>自旋相关散射</b>，后者是<b>自旋相关隧穿</b>。隧道结的电阻大（kΩ 量级），输出信号强、功耗低，因此成了 MRAM 与高灵敏度磁传感器的标准结构。<br>MgO 的关键在于<b>相干隧穿</b>：势垒的对称性只让特定轨道、特定自旋的电子通过，等效于把自旋极化率推到接近 1。这也解释了为什么同样材料，MgO 结能比 AlOₓ 结高一个量级。</p>
+      <div class="oneline"><b>一句话</b>把"散射"换成"隧穿"，磁电阻从百分之几十跳到百分之几百。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"TMR 只是把 GMR 放大一点。"</s> 两者的物理过程完全不同：一个是体散射，一个是势垒隧穿；温度依赖、偏压依赖、噪声特性都不一样。隧道结的偏压升高时 TMR 反而会下降。</p></div>
+  </div>
+</section>
+
+<!-- ============ 模块四 ============ -->
+<section class="modsum">
+  <div class="wrap reveal">
+    <aside class="sum">
+      <div class="sum-h"><b>模块三 · 小结</b><span>如何读取自旋</span></div>
+      <ul><li>两种机制都能把磁化方向翻译成电阻：<b>自旋相关散射</b>（GMR）与<b>自旋相关隧穿</b>（TMR）。</li><li>角度关系统一为 <b>R(θ) = R<sub>P</sub> + ΔR(1−cosθ)/2</b>：平行最小，反平行最大。</li><li>量级：金属自旋阀 10–50%，MgO 隧道结 100–600%——后者是今天 MRAM 的标准读出方式。</li><li>关键在于<b>一个磁化固定、一个磁化自由</b>：钉扎层 + 自由层，才构成自旋阀。</li></ul>
+      <p class="sum-next">下一模块 → 既然能读，能不能用电去写？</p>
+    </aside>
+  </div>
+</section>
+
+<section class="module" id="m四">
+  <div class="wrap reveal">
+    <div class="mhead">
+      <span class="mic teal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></svg></span>
+      <div class="mtxt">
+        <p class="lbl">模块四</p>
+        <h2>如何利用电流控制自旋</h2>
+        <p class="mdesc">§9–11 · Rashba、自旋霍尔效应、STT 与 SOT</p>
+      </div>
+      <span class="lvl b">提高</span>
+    </div>
+    <p class="mlead">磁场太笨重，能不能只用电流？自旋–轨道耦合给出了三条路：Rashba、自旋霍尔、以及直接施加力矩。</p>
+  </div>
+</section>
+
+<!-- ============ 9 : Rashba ============ -->
+<section class="act" id="sec9">
+  <div class="wrap reveal">
+    <span class="numeral">09</span>
+    <p class="kicker">§ 9 <em>/ Rashba 自旋–轨道耦合</em></p>
+    <h2>Rashba 自旋–轨道耦合</h2>
+    <p class="h2sub">不用磁铁，跑起来自旋就横过来</p>
+    <p class="lead">前面都要靠磁场或磁性材料。有没有可能只用一条电流就控制自旋？有——在结构缺少反演对称的界面和表面，电子会感到一个来自自身运动的等效磁场，这就是<b>自旋-轨道耦合</b>。结果是两条原本简并的能带劈裂成同心的一对费米圈，圈上的自旋首尾相接地切向排列。</p>
+
+        <div class="primer">
+      <b>补充 · 能带与费米面</b>
+      <p>晶体里电子的能量不是连续的，而是一段段<b>能带</b>：E 随波矢 k 变化。k 的空间叫<b>布里渊区</b>；把电子填到某个能量为止，这个能量叫<b>费米能 E<sub>F</sub></b>，等能面就是<b>费米面</b>。金属的费米面是开放的，绝缘体的费米能落在能隙里。</p>
+      <p>能带的形状决定电子"跑起来有多重"（有效质量），也决定它感受到的自旋–轨道耦合有多强。下面左图的横轴就是 k，纵轴是 E——两条抛物线从同一点出发，正是自旋简并的起点。</p>
+          <p><b>自旋–轨道耦合</b>则是另一件事：电子在电场里运动，在它自己的参考系里会看到一个等效磁场 <b>B<sub>eff</sub> ∝ v × E</b>，这个磁场作用在自旋上，就是 SOC。结构<b>反演不对称</b>（表面、界面、异质结）给出 Rashba 项，晶体本身反演不对称（如 GaAs）给出 Dresselhaus 项。</p>
+    </div>
+
+<figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c5" aria-label="Rashba 能带劈裂与费米圈上的自旋织构"></canvas>
+      <div class="hud">
+        <div>费米圈劈裂 Δk<b id="a5dk">0.00</b></div>
+        <div>自旋 · 动量<b id="a5sp">0.00</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a5a">耦合强度 α</label><input id="a5a" type="range" min="0" max="2" step="0.01" value="0.9"><output id="a5av">0.90</output></div>
+      <div class="ctrl"><label for="a5ef">费米能 E<sub>F</sub></label><input id="a5ef" type="range" min="0.2" max="2.5" step="0.01" value="1.2"><output id="a5efv">1.20</output></div>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把 α 拖到 0，两圈合并了吗？自旋还锁定吗？</li><li>增大 α，看劈裂 Δk 怎么变。</li><li>调费米能，看两圈半径如何变化。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph9">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">Rashba 哈密顿量 <code>H<sub>R</sub> = α(σ<sub>x</sub>k<sub>y</sub> − σ<sub>y</sub>k<sub>x</sub>)</code>，能谱 <code>E<sub>±</sub>(k) = ħ²k²/2m ± α|k|</code>。α = 0 时两圈重合、自旋简并；α ≠ 0 时劈裂，并且每个波矢上的自旋方向被 k 唯一确定。<br>1990 年，Datta 和 Das 提出用这种效应做<b>自旋场效应晶体管</b>：让电子穿过一段有 Rashba 耦合的沟道，通过栅压改变 α，就能控制它到达另一端时的自旋角度。这是"用电控制自旋"最早的具体方案。</p>
+      <div class="oneline"><b>一句话</b>让电子往某个方向跑，自旋就横过来。用电流控制自旋，不需要任何磁铁。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"自旋-轨道耦合就是电子绕核转产生的磁场作用于自己。"</s> 那只是原子内部的版本。在界面、表面和半导体异质结里，更主要的是<b>结构反演不对称</b>带来的 Rashba 项——它来自整体势场，随栅压可调，这也正是它能被做成器件的理由。</p></div>
+  </div>
+</section>
+
+
+
+<!-- ============ 6 : spin Hall ============ -->
+<section class="act" id="sec10">
+  <div class="wrap reveal">
+    <span class="numeral">10</span>
+    <p class="kicker">§ 10 <em>/ 自旋霍尔效应 · 逆自旋霍尔效应</em></p>
+    <h2>自旋霍尔效应与纯自旋流</h2>
+    <p class="h2sub">电流是直的，自旋却拐了弯</p>
+    <p class="lead">在自旋-轨道耦合强的材料里，自旋↑和自旋↓的电子会被"偏折"到相反的两侧。于是通一条电流，样品两侧就出现方向相反的自旋积累，而净电荷分布几乎不变。这叫<b>自旋霍尔效应</b>——它提供了一种只有自旋、没有净电荷的"纯自旋流"。</p>
+
+    <div class="primer">
+      <b>补充 · 普通霍尔效应</b>
+      <p>通一条电流，再加一个垂直磁场，载流子被洛伦兹力推向一侧，两侧积累电荷、形成横向电压——这就是<b>普通霍尔效应</b>。霍尔电阻 <b>R<sub>xy</sub> = U<sub>H</sub>/I ∝ B</b>，随磁场线性增长（整数量子霍尔效应则出现平台）。</p>
+      <p>它需要外磁场，而且磁场破坏时间反演对称性。自旋霍尔效应不需要磁场：它把"电荷流"横向地拆成两束自旋流，净电荷为零。两者放在一起看，最省事：普通霍尔 = 电荷被分开，自旋霍尔 = 自旋被分开。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c7" aria-label="自旋霍尔效应：电流中的自旋向上与向下电子被偏折到两侧"></canvas>
+      <div class="hud">
+        <div>自旋霍尔角 θ<sub>SH</sub><b id="a7t">0.12</b></div>
+        <div>边缘自旋积累<b id="a7a">弱</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a7s">自旋霍尔角</label><input id="a7s" type="range" min="-0.35" max="0.35" step="0.005" value="0.12"><output id="a7sv">0.120</output></div>
+      <button class="btn" id="a7rev">电流反向</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把自旋霍尔角拖到 0，两侧还有自旋积累吗？</li><li>把角度改成负值，观察堆积换到了哪一侧。</li><li>按"电流反向"，再比较两侧。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph10">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">自旋霍尔角 <code>θ<sub>SH</sub> = σ<sub>xy</sub><sup>s</sup>/σ<sub>xx</sub></code> 衡量"偏折效率"：横向自旋流与纵向电荷流之比。<b>它可以为正，也可以为负</b>——符号由材料与测量约定决定，并直接决定自旋堆积在哪一侧。铂约 +0.05 ~ +0.1，β-钽的报道值常在 −0.2 ~ −0.35，所以"符号"本身就是选材料的重要信息。<br>反过来，把自旋流注入重金属，两端会产生电荷电压——<b>逆自旋霍尔效应</b>。实验室里测量自旋流，用的就是这个。</p>
+      <div class="oneline"><b>一句话</b>一条电流，两侧自旋方向相反。电荷流和自旋流，可以分开走。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"自旋霍尔效应需要外磁场。"</s> 不需要。它来自自旋-轨道耦合，在时间反演对称下依然存在。反倒是外磁场会破坏这种对称性，把两侧的自旋积累"搅浑"。</p></div>
+  </div>
+</section>
+
+<!-- ============ 11 : STT / SOT ============ -->
+<section class="act" id="sec11">
+  <div class="wrap reveal">
+    <span class="numeral">11</span>
+    <p class="kicker">§ 11 <em>/ 自旋转移矩 · 自旋轨道矩</em></p>
+    <h2>自旋转移矩与自旋轨道矩</h2>
+    <p class="h2sub">怎么把自旋"写"进去</p>
+    <p class="lead">前面讲的都是"读"。要写到器件里，得让电流反过来改变磁化方向。两条路：让极化电流直接把自己的角动量交给局域磁矩（<b>自旋转移矩 STT</b>），或者让电流先变成自旋流再施加力矩（<b>自旋轨道矩 SOT</b>）。</p>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="cStt" aria-label="电流脉冲驱动的磁化翻转"></canvas>
+      <div class="hud">
+        <div>磁化方向 θ<b id="aSttAng">0°</b></div>
+        <div>状态<b id="aSttState">↑ 向上</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="aSttJ">电流密度 J / J<sub>c</sub></label><input id="aSttJ" type="range" min="0" max="2.2" step="0.02" value="1.35"><output id="aSttJv">1.35</output></div>
+      <button class="btn" id="aSttPulse">施加电流脉冲</button>
+      <button class="btn" id="aSttReset">重置磁化</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把电流调到阈值以下（J/J<sub>c</sub> &lt; 1），施加脉冲。</li><li>调到阈值以上，再施加脉冲，看磁化是否翻转。</li><li>反复施加脉冲，观察是否每次都翻得过去。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph11">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">临界电流密度 <code>J<sub>c</sub></code> 是门槛：低于它，磁化只会晃动然后回到原方向；高于它，磁化沿进动轨迹一路翻到反向。真实器件里 J<sub>c</sub> 大约在 10⁶–10⁷ A/cm²，而 SOT 因为把写入路径和读取路径分开，通常能做到更低的写入能耗与更长的寿命。<br>把这一节和 § 7、§ 8 合起来看：GMR/TMR 负责"读"，STT/SOT 负责"写"——一个完整的存储单元就成立了。</p>
+      <div class="oneline"><b>一句话</b>读出靠电阻，写入靠力矩：电流既能问出自旋，也能改写自旋。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"电流越大，翻得越快，总是更好。"</s> 翻转有阈值，也有"孵化时间"：脉冲太短，磁化还没转到该在的相位就撤了电流，反而失败。工程上是在电流、脉宽、能耗之间找一个窗口，而不是一味加大电流。</p></div>
+  </div>
+</section>
+
+<!-- ============ 模块五 ============ -->
+<section class="modsum">
+  <div class="wrap reveal">
+    <aside class="sum">
+      <div class="sum-h"><b>模块四 · 小结</b><span>如何利用电流控制自旋</span></div>
+      <ul><li>自旋–轨道耦合提供等效磁场：结构反演不对称给出 <b>Rashba</b> 项，能带劈裂、自旋沿费米圈切向锁定。</li><li>自旋霍尔效应把电荷流横向拆成两束自旋流，<b>θ<sub>SH</sub> 可正可负</b>；逆效应可以把自旋流读成电压。</li><li><b>STT</b> 用极化电流的角动量直接推动磁化，<b>SOT</b> 用相邻重金属产生的自旋流施加力矩。</li><li>两者都有<b>阈值电流</b>，也都要在电流、脉宽、能耗之间找窗口——这就是 MRAM 写入的全部工程学。</li></ul>
+      <p class="sum-next">下一模块 → 把自旋放进能带与几何里，会发生什么。</p>
+    </aside>
+  </div>
+</section>
+
+<section class="module" id="m五">
+  <div class="wrap reveal">
+    <div class="mhead">
+      <span class="mic teal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="4" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="11" y1="6" x2="6" y2="17"/><line x1="13" y1="6" x2="18" y2="17"/></svg></span>
+      <div class="mtxt">
+        <p class="lbl">模块五</p>
+        <h2>拓扑与量子信息</h2>
+        <p class="mdesc">§12–16 · 拓扑绝缘体、Berry 相位、自旋量子比特</p>
+      </div>
+      <span class="lvl b">进阶选学</span>
+    </div>
+    <p class="mlead">最后五个知识点走向前沿：能带的"身份"如何决定物相，几何相位如何给出整数，自旋又如何成为一个量子比特。</p>
+  </div>
+</section>
+
+<!-- ============ 12 : band inversion ============ -->
+<section class="act" id="sec12">
+  <div class="wrap reveal">
+    <span class="numeral">12</span>
+    <p class="kicker">§ 12 <em>/ BHZ 两带模型 · 能带反转</em></p>
+    <h2>能带反转与拓扑相变</h2>
+    <p class="h2sub">把两条能带"翻"过来，材料就变了</p>
+    <p class="lead">拓扑相变没有对称性破缺，只有能带的<b>反转</b>。在一个最简的两带模型里，参数 M 控制两条能带的相对位置：M 取负值时是普通绝缘体；把 M 调到 0，能隙在 k=0 处闭合；再调成正值，两条能带交换了"身份"，能隙重新打开——材料变成了拓扑绝缘体（这里 B &gt; 0）。</p>
+
+    <div class="primer">
+      <b>补充 · 导体、绝缘体与拓扑绝缘体</b>
+      <p>导体和绝缘体的区别，看<b>费米面</b>：费米面穿过能带就是导体，费米能落在能隙里就是绝缘体。这是"体"的性质。</p>
+      <p>拓扑绝缘体在体内有能隙（绝缘），但边界上一定存在无能隙的态——因为体内与真空的拓扑数不同，能隙不可能连续地"接上"，只能在边界处闭合。一个直观类比：把两条扭转数不同的带子接起来，接口处必然有"拧"；这个"拧"就是边缘态或表面态。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c8" aria-label="BHZ 模型的能带随参数 M 变化，M 变号时能带反转"></canvas>
+      <div class="hud">
+        <div>k=0 处能隙<b id="a8gap">1.40</b></div>
+        <div>相<b id="a8ph">平凡</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a8m">参数 M</label><input id="a8m" type="range" min="-1.5" max="1.5" step="0.01" value="-0.7"><output id="a8mv">-0.70</output></div>
+      <div class="ctrl"><label for="a8b">曲率 B</label><input id="a8b" type="range" min="0.6" max="1.5" step="0.01" value="1"><output id="a8bv">1.00</output></div>
+      <button class="btn" id="a8sweep">扫描 M：看能隙闭合</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>从 M &lt; 0 慢慢拖到 M &gt; 0，注意能隙在 M = 0 处闭合。</li><li>观察上下能带的颜色在 M 过零时如何交换。</li><li>改变曲率 B，看能隙闭合的位置是否移动。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph12">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">两带哈密顿量给出 <code>E<sub>±</sub>(k) = ±√((Ak)² + (M − Bk²)²)</code>。k=0 处能隙为 2|M|，M = 0 时闭合。以 B &gt; 0 为例：<b>M/B &gt; 0 是拓扑相，M/B &lt; 0 是平凡相</b>——因为 k→∞ 时质量项趋于 −Bk²（负），只有 M 也取正号，两个极限处的"轨道身份"才相反，能带才发生反转。<br>看颜色——它表示这条能带的"轨道身份"。M 从负变正，上下两条能带的颜色整体交换，这就是<b>能带反转</b>。相变点 M = 0 处，两条能带在 k = 0 相遇，系统暂时变成金属。</p>
+      <div class="oneline"><b>一句话</b>能隙关闭再打开，能带的"身份"交换了——拓扑数就在这一刻变了。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"相变一定要有对称性的破缺。"</s> 拓扑相变不需要。系统的对称性在 M 变号前后完全一样，变的只是能带的连接方式（拓扑不变量）。这类相变叫<b>连续相变</b>，判据是能隙闭合。</p></div>
+  </div>
+</section>
+
+<!-- ============ 8 : QSH edge states ============ -->
+<section class="act" id="sec13">
+  <div class="wrap reveal">
+    <span class="numeral">13</span>
+    <p class="kicker">§ 13 <em>/ 量子自旋霍尔效应 · 螺旋边缘态</em></p>
+    <h2>量子自旋霍尔效应与螺旋边缘态</h2>
+    <p class="h2sub">边缘上，电子掉不了头</p>
+    <p class="lead">二维拓扑绝缘体（量子自旋霍尔绝缘体）体内绝缘，边缘却一定导电。边缘上有一对反向传播的通道：自旋↑向右、自旋↓向左。想掉头，就必须翻转自旋；而在没有磁场时，这一步被时间反演对称性禁止。于是边缘导电是<b>抗背散射</b>的。</p>
+
+    <div class="primer">
+      <b>补充 · 时间反演对称性</b>
+      <p><b>时间反演 T</b>：把 t 换成 −t，动量反向、自旋也反向。对自旋 1/2 的电子，T² = −1，由此得到 <b>Kramers 简并</b>：在没有磁场的系统里，每个能级至少是二重的。</p>
+      <p>正是这条对称性保护了螺旋边缘态：要让电子原路返回，得把 |k, ↑⟩ 变成 |−k, ↑⟩，而 Kramers 定理把它和 |−k, ↓⟩ 绑在一起，两者正交——所以非磁杂质没办法让它背散射。加磁场或磁性杂质，T 被破坏，保护就失效了。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c9" aria-label="量子自旋霍尔的螺旋边缘态：自旋向上与向下的电子沿边界反向传播"></canvas>
+      <div class="hud">
+        <div>边缘电导 G<b id="a9g">2.00<em>e²/h</em></b></div>
+        <div>背散射事件<b id="a9b">0</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a9d">非磁杂质</label><input id="a9d" type="range" min="0" max="1" step="0.01" value="0.4"><output id="a9dv">0.40</output></div>
+      <button class="btn" id="a9mag">加入磁性杂质</button>
+      <button class="btn" id="a9reset">重置</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>增大"非磁杂质"，看电导是否变化。</li><li>加入磁性杂质，看背散射计数与电导。</li><li>移除磁性杂质，看电导是否恢复。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph13">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">边缘电导量子化为 <code>G = 2e²/h</code>——正好是一对螺旋通道的贡献。它的稳定性来自<b>时间反演对称性</b>：Kramers 定理保证自旋↑和自旋↓的通道互为时间反演伙伴，单个非磁杂质无法让电子掉头（要掉头得同时翻转自旋，而没有磁性就做不到）。<br>一旦引入磁性杂质，时间反演被破坏，背散射通道打开，电导就会掉下来。所以"拓扑保护"保护的从来不是"没有杂质"，而是"杂质也不能让它掉头"。</p>
+      <div class="oneline"><b>一句话</b>两条通道互为"镜像"，谁也停不下来——这是拓扑保护的第一个可测量后果。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"边缘态怕杂质，所以只能做在极干净的材料里。"</s> 非磁杂质对螺旋边缘态几乎无影响——这正是它比普通导线优越的地方。真正致命的是<b>磁性</b>杂质和磁场，它们破坏时间反演对称性。</p></div>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="act" id="sec14">
+  <div class="wrap reveal">
+    <span class="numeral">14</span>
+    <p class="kicker">§ 14 <em>/ 三维拓扑绝缘体的表面态</em></p>
+    <h2>三维拓扑绝缘体的表面态</h2>
+    <p class="h2sub">自旋被钉死在动量上</p>
+    <p class="lead">拓扑绝缘体体内是绝缘的，表面却一定导电。表面的电子没有质量，能谱是上下两个锥在一点相接：<b>狄拉克锥</b>。更特别的是，锥上的自旋永远垂直于动量、躺在表面内——动量转，自旋跟着转，方向被几何锁死。</p>
+
+    <figure class="instrument tall" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="c6" aria-label="狄拉克锥与自旋-动量锁定"></canvas>
+      <div class="hud">
+        <div>动量方向 θ<b id="a6tv">0°</b></div>
+        <div>Berry 相位 Φ<sub>B</sub><b id="a6berry">0.00<em>π</em></b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="a6t">动量方向</label><input id="a6t" type="range" min="0" max="360" step="1" value="0"><output id="a6tv2">0°</output></div>
+      <button class="btn" id="a6auto">自动绕圈</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>拖动动量方向，观察自旋箭头与动量的夹角。</li><li>按"自动绕圈"，数一数自旋转了几圈。</li><li>观察 Berry 相位读数如何随角度累积。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph14">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">表面哈密顿量 <code>H = ħv<sub>F</sub>(σ × k)·n̂</code>（k 是波矢、v<sub>F</sub> 是速度，所以要补一个 ħ），v<sub>F</sub> ≈ 5×10⁵ m/s（以 Bi₂Se₃ 为例）。它的本征态是自旋与面内动量<b>垂直</b>的螺旋态。绕锥走一圈，自旋跟着转过 2π，波函数拿到一个 −1，对应 <b>Berry 相位 π</b>——这正是"半个量子化霍尔电导"的几何来源：单个狄拉克锥只能携带半个，必须靠另一个表面配对成整数，这就是<b>拓扑磁电效应</b>。<br>这种"自旋-动量锁定"还有一个实用推论：只要知道电子往哪飞，就知道它的自旋朝哪（垂直于飞行方向、躺在表面内）。反过来，用电流方向就能控制自旋方向，而且不需要磁场——这正是拓扑绝缘体被看作下一代自旋源材料的原因。</p>
+      <div class="oneline"><b>一句话</b>在拓扑表面，自旋方向被飞行方向唯一确定——它永远横在动量上，翻不过来。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"能隙小就是拓扑绝缘体。"</s> 拓扑性质由能带的<b>反转结构与对称性</b>决定，与能隙大小无关。硅的能隙 1.1 eV 却不拓扑；Bi₂Se₃ 的能隙只有 0.3 eV 却是拓扑绝缘体。判据是不变量，不是数值。</p></div>
+  </div>
+</section>
+
+<!-- ============ 15 : Berry phase ============ -->
+<section class="act" id="sec15">
+  <div class="wrap reveal">
+    <span class="numeral">15</span>
+    <p class="kicker">§ 15 <em>/ Berry 相位 · 几何相位</em></p>
+    <h2>Berry 相位与拓扑不变量</h2>
+    <p class="h2sub">绕一圈，回来的不是原来那个态</p>
+    <p class="lead">让一个自旋在 Bloch 球上沿一条闭合路径"平行搬运"一圈，回到起点时，它会比出发时多出一个相位。这个相位与走得快慢无关，只取决于路径围出的<b>立体角</b>——它是几何的，不是动力学的。</p>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="cBerry" aria-label="自旋沿 Bloch 球上的纬度圆平行搬运，累积 Berry 相位"></canvas>
+      <div class="hud">
+        <div>围出的立体角 Ω<b id="aBom">—</b></div>
+        <div>Berry 相位 γ<b id="aBg">—</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="aBth">路径极角 θ₀</label><input id="aBth" type="range" min="12" max="168" step="1" value="60"><output id="aBthv">60°</output></div>
+      <button class="btn" id="aBgo">走一圈</button>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>把路径极角调到 90°（赤道），此时立体角是多少？</li><li>调到接近极点（小 θ₀），Berry 相位趋于多少？</li><li>按"走一圈"，看相位盘转过的角度。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph15">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">对自旋 1/2，沿闭合路径一圈的 Berry 相位是 <code>|γ| = Ω/2</code>——符号取决于取哪个本征态、以及沿哪个方向绕行。Ω 是路径在 Bloch 球上围出的立体角。对极角 θ₀ 的纬度圆，<code>Ω = 2π(1 − cos θ₀)</code>，于是 <code>|γ| = π(1 − cos θ₀)</code>。<br>它有一个漂亮的经典对应：<b>傅科摆</b>。摆面在一天里转过的角度，正是它所在纬度圈围出的立体角。Berry 相位就是量子版的傅科摆。<br>更重要的推论：γ 只依赖路径的几何，于是可以沿整个布里渊区积分，得到一个只取整数值的量——这正是拓扑不变量的来源。</p>
+      <div class="oneline"><b>一句话</b>相位里有几何，几何里藏着整数——这就是拓扑。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"相位可以靠调节时间任意改变。"</s> 动力学相位 e<sup>−iEt/ħ</sup> 确实随时间和能量变化；Berry 相位不同，它只由参数空间里的路径决定，与走得多快、能量多少都无关。</p></div>
+  </div>
+</section>
+
+<!-- ============ 16 : spin qubit ============ -->
+<section class="act" id="sec16">
+  <div class="wrap reveal">
+    <span class="numeral">16</span>
+    <p class="kicker">§ 16 <em>/ 拉比振荡 · 相干操控</em></p>
+    <h2>自旋量子比特与相干操控</h2>
+    <p class="h2sub">用微波，把一个自旋翻过来又翻回去</p>
+    <p class="lead">一个电子自旋就是一个天然的二能级系统：|↑⟩ 和 |↓⟩ 就是 0 和 1。用一束频率接近共振的微波去驱动它，它会在两个态之间来回振荡——<b>拉比振荡</b>。振荡快慢由驱动强度决定，"振到一半就停"就是一次 π 脉冲。</p>
+
+    <div class="primer">
+      <b>补充 · 经典比特与量子比特</b>
+      <p>经典比特只能是 0 或 1，可以任意复制、随时读取。量子比特是 <b>α|0⟩ + β|1⟩</b>：测量前它"同时"处于两者，测量后塌缩到其中一个；而且不能复制（不可克隆定理）。</p>
+      <p>一个电子自旋天然就是二能级系统：|↑⟩ 和 |↓⟩。操控靠共振脉冲（拉比振荡），读出靠把自旋状态转成电荷信号。相比超导量子比特，自旋量子比特更小、相干时间更长，还能借用 CMOS 工艺——代价是操控速度较慢。</p>
+    </div>
+
+    <figure class="instrument" style="margin:0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="cRabi" aria-label="拉比振荡：驱动下的自旋翻转概率随时间振荡"></canvas>
+      <div class="hud">
+        <div>翻转概率 P<sub>↑</sub><b id="aRP">—</b></div>
+        <div>振荡频率 Ω<sub>eff</sub><b id="aRW">—</b></div>
+      </div>
+    </figure>
+
+    <div class="controls">
+      <div class="ctrl"><label for="aRdr">驱动强度 Ω</label><input id="aRdr" type="range" min="0.2" max="2" step="0.01" value="0.9"><output id="aRdrv">0.90</output></div>
+      <div class="ctrl"><label for="aRdet">失谐 Δ</label><input id="aRdet" type="range" min="0" max="1.5" step="0.01" value="0"><output id="aRdetv">0.00</output></div>
+    </div>
+
+        <div class="guide">
+      <b>请尝试以下操作</b>
+      <ol><li>Δ = 0 时把 Ω 调小，看振荡变慢。</li><li>把 Δ 调大，看翻转概率的峰值下降。</li><li>观察"振荡频率"读数如何随 Ω 与 Δ 变化。</li></ol>
+    </div>
+    <div class="phenom">
+      <b>当前实验现象</b>
+      <p id="ph16">正在计算…</p>
+    </div>
+
+<div class="notes">
+      <p class="caption">旋转波近似下，从 |↓⟩ 出发的翻转概率是 <code>P<sub>↑</sub>(t) = Ω²/(Ω²+Δ²) · sin²(√(Ω²+Δ²)·t/2)</code>。Ω 是拉比频率，Δ 是失谐：Δ = 0 时能完全翻转，Δ 越大翻转越不完全、振荡反而越快。<br>现实中的敌人是退相干。硅量子点里 T₂* 约微秒量级，自旋回波可以把 T₂ 拉长到上百微秒；单比特门保真度已经超过 99.9%，而且能借用成熟的 CMOS 工艺——这是自旋量子比特最被看好的理由。</p>
+      <div class="oneline"><b>一句话</b>自旋不只是"存"信息，它还能被精确地"算"。</div>
+    </div>
+
+    <div class="myth"><b>常见误解</b><p><s>"量子比特必须用超导电路。"</s> 自旋本身就是二能级系统：硅中的单电子自旋、NV 色心、核自旋都可以做量子比特，而且相干时间长、可微缩。超导只是其中一条技术路线。</p></div>
+  </div>
+</section>
+
+<section class="modsum">
+  <div class="wrap reveal">
+    <aside class="sum">
+      <div class="sum-h"><b>模块五 · 小结</b><span>拓扑与量子信息</span></div>
+      <ul><li><b>能带反转</b>是拓扑相变的标志：M/B &gt; 0 时能带"身份"交换，能隙闭合点就是相变点。</li><li>量子自旋霍尔的边缘是<b>螺旋</b>的：自旋与传播方向锁定，非磁杂质无法背散射，<b>G = 2e²/h</b>。</li><li>三维拓扑绝缘体的表面是<b>狄拉克锥</b>：自旋垂直于动量，绕一圈 Berry 相位 π。</li><li>Berry 相位是<b>几何</b>的，与走得多快无关；它能在布里渊区上积分出整数，这就是拓扑不变量的来源。</li><li>单个自旋就是一个量子比特：用共振脉冲做拉比振荡，用回波延长相干时间。</li></ul>
+      <p class="sum-next">下一模块 → 没有下一模块了。回到目录，或者去附录查术语。</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 附录 ============ -->
+<section class="appendix" id="appendix">
+  <div class="wrap reveal">
+    <p class="kicker">附录 <em>/ 术语与关键数字</em></p>
+    <h2 style="font-family:var(--serif);font-size:clamp(26px,3vw,36px);margin:0 0 8px;font-weight:600">看懂这份讲义需要的全部词汇</h2>
+    <div class="two">
+      <div>
+        <p class="kicker" style="color:var(--faint);margin-bottom:16px">术语表</p>
+        <dl class="gloss">
+          <dt>自旋 S</dt><dd>电子的内禀角动量，大小 (√3/2)ħ；沿任一轴测量，投影只有 ±ħ/2。</dd>
+          <dt>μ<sub>B</sub></dt><dd>玻尔磁子，9.274×10⁻²⁴ J/T，自旋磁矩的自然单位。</dd>
+          <dt>g 因子</dt><dd>电子约 2.002，把角动量和磁矩联系起来的比例系数。</dd>
+          <dt>拉莫尔进动</dt><dd>自旋绕磁场的旋转，角频率 ω = γB；γ = 1.76×10¹¹ rad·s⁻¹·T⁻¹，对应 f ≈ 28 GHz/T。</dd>
+          <dt>T₁ / T₂</dt><dd>纵向（能量）弛豫时间 / 横向（相位）弛豫时间。</dd>
+          <dt>自旋极化 P</dt><dd>两种自旋电子数之差与总数之比，0 到 1。</dd>
+          <dt>λ<sub>sf</sub></dt><dd>自旋扩散长度，自旋信息能传播的典型距离。</dd>
+          <dt>GMR / TMR</dt><dd>巨磁电阻 / 隧穿磁电阻，磁化夹角改变电阻的两种机制。</dd>
+          <dt>自旋霍尔</dt><dd>纵向电流在横向分离出自旋↑与自旋↓，净电荷为零。</dd>
+          <dt>Rashba 耦合</dt><dd>结构反演不对称导致的自旋-轨道耦合，α 可由栅压调节。</dd>
+          <dt>狄拉克锥</dt><dd>无质量费米子的线性色散 E = ±ħv<sub>F</sub>|k|。</dd>
+          <dt>Berry 相位</dt><dd>参数绕闭合路径一周，波函数额外获得的几何相位。</dd>
+        </dl>
+      </div>
+      <div>
+        <p class="kicker" style="color:var(--faint);margin-bottom:16px">关键数字</p>
+        <table class="nums">
+          <tr><th>量</th><th>数值</th></tr>
+          <tr><td>自旋角动量</td><td>ħ/2 = 5.27×10⁻³⁵ J·s</td></tr>
+          <tr><td>玻尔磁子 μ<sub>B</sub></td><td>9.274×10⁻²⁴ J/T</td></tr>
+          <tr><td>旋磁比 γ/2π</td><td>≈ 28 GHz/T</td></tr>
+          <tr><td>铜的 λ<sub>sf</sub>（室温）</td><td>≈ 300 nm</td></tr>
+          <tr><td>GMR 磁电阻比</td><td>10% – 50%</td></tr>
+          <tr><td>MgO 隧道结 TMR</td><td>100% – 600%</td></tr>
+          <tr><td>Bi₂Se₃ 表面 v<sub>F</sub></td><td>≈ 5×10⁵ m/s</td></tr>
+          <tr><td>Bi₂Se₃ 体能隙</td><td>≈ 0.3 eV</td></tr>
+          <tr><td>硅的能隙（对照）</td><td>1.1 eV</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>延伸阅读</b><br>
+    Gerlach &amp; Stern, <i>Z. Phys.</i> 9, 349 (1922) · Baibich et al., <i>Phys. Rev. Lett.</i> 61, 2472 (1988) · Bychkov &amp; Rashba, <i>JETP Lett.</i> 39, 78 (1984) · Datta &amp; Das, <i>Appl. Phys. Lett.</i> 56, 665 (1990) · König et al., <i>Science</i> 318, 766 (2007) · Xia et al., <i>Nat. Phys.</i> 5, 398 (2009)</p>
+    <p><b>关于本页</b><br>
+    全部九个演示中的曲线由解析公式逐帧实时计算，没有预渲染的图片。数值可自行核对：R(0) 与 R(π) 的端点、Δμ(x) 的指数衰减、k=0 处能隙 2|M|、Berry 相位 Φ<sub>B</sub> = θ/2。<br>
+    本页为课程作业，由 AI 辅助完成；公式、数值与图注经逐项核对。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const TAU = Math.PI*2;
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const C = {
+  ink:'#0d2333', ink2:'#2f4759', muted:'#5f7a8d', faint:'#8ba3b5',
+  blue:'#1b6ca8', blueD:'#134f7d', blueL:'#dbe9f4',
+  teal:'#0d9488', red:'#bf3b2b', amber:'#a9620d',
+  grid:'rgba(27,108,168,0.075)', line:'rgba(13,35,51,0.12)'
+};
+
+/* ---------------- canvas plumbing ---------------- */
+const scenes = [];
+function makeScene(canvas, draw){
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const s = { canvas, ctx, draw, w:0, h:0, active:false };
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(r.width*dpr);
+    canvas.height = Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    s.w = r.width; s.h = r.height;
+  };
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+  resize();
+  if (window.IntersectionObserver){
+    new IntersectionObserver(l => l.forEach(e => { s.active = e.isIntersecting; }), {threshold:0.01}).observe(canvas);
+  } else s.active = true;
+  scenes.push(s);
+  return s;
+}
+let lastT = 0;
+function frame(t){
+  const dt = Math.min(0.05, lastT ? (t-lastT)/1000 : 0.016);
+  lastT = t;
+  for (const s of scenes){
+    if (!s.active || !s.w) continue;
+    s.ctx.clearRect(0,0,s.w,s.h);
+    try { s.draw(s, dt, t/1000); } catch(err){ console.error(err); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(t => { lastT = t; frame(t); });
+
+function grid(ctx,w,h,step){
+  ctx.save(); ctx.strokeStyle=C.grid; ctx.lineWidth=1;
+  for (let x=step; x<w; x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for (let y=step; y<h; y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  ctx.restore();
+}
+function rr(ctx,x,y,w,h,r){
+  r = Math.min(r, h/2, w/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+function arrow2(ctx,x1,y1,x2,y2,head){
+  const a = Math.atan2(y2-y1, x2-x1);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const hs = head || 7;
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hs*Math.cos(a-0.42), y2-hs*Math.sin(a-0.42));
+  ctx.lineTo(x2-hs*Math.cos(a+0.42), y2-hs*Math.sin(a+0.42));
+  ctx.closePath(); ctx.fill();
+}
+function mono(ctx,size,color){
+  ctx.font = size+'px ui-monospace,Consolas,"Cascadia Code",monospace';
+  ctx.fillStyle = color;
+}
+
+/* ---------------- hero ---------------- */
+(function hero(){
+  const cv = document.getElementById('heroCanvas');
+  makeScene(cv, (s) => {
+    const {w,h,ctx} = s, cx=w/2, cy=h/2, R=Math.min(w,h)*0.39;
+    const t = performance.now()/1000;
+    ctx.save();
+    // dashed rings
+    ctx.setLineDash([2,7]); ctx.strokeStyle='rgba(27,108,168,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,R*1.20,0,TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    // ticks
+    for (let i=0;i<60;i++){
+      const a=i*TAU/60, major=i%5===0;
+      const r1=R*(major?0.93:0.97), r2=R*1.02;
+      ctx.strokeStyle = major?'rgba(13,35,51,0.30)':'rgba(13,35,51,0.10)';
+      ctx.lineWidth = major?1.3:1;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*r1, cy+Math.sin(a)*r1); ctx.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2); ctx.stroke();
+    }
+    // sphere
+    const g = ctx.createRadialGradient(cx-R*0.3,cy-R*0.35,R*0.05,cx,cy,R);
+    g.addColorStop(0,'rgba(27,108,168,0.10)'); g.addColorStop(1,'rgba(27,108,168,0.015)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*0.92,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(27,108,168,0.28)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.92,0,TAU); ctx.stroke();
+    // equator
+    ctx.strokeStyle='rgba(27,108,168,0.18)';
+    ctx.beginPath(); ctx.ellipse(cx,cy,R*0.92,R*0.30,0,0,TAU); ctx.stroke();
+    // precession trail
+    const ang = -Math.PI/2 + 0.42*Math.sin(t*0.6);
+    ctx.strokeStyle='rgba(13,148,136,0.20)'; ctx.lineWidth=1; ctx.setLineDash([3,5]);
+    ctx.beginPath(); ctx.ellipse(cx,cy,R*0.86,R*0.34,0,0,TAU); ctx.stroke(); ctx.setLineDash([]);
+    // needle
+    const tx = cx+Math.cos(ang)*R*0.84, ty = cy+Math.sin(ang)*R*0.84;
+    const bx = cx-Math.cos(ang)*R*0.30, by = cy-Math.sin(ang)*R*0.30;
+    ctx.strokeStyle='rgba(27,108,168,0.30)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.fillStyle=C.blue;
+    arrow2(ctx, cx,cy, tx,ty, 11);
+    ctx.beginPath(); ctx.arc(cx,cy,4,0,TAU); ctx.fillStyle=C.blue; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy,9,0,TAU); ctx.strokeStyle='rgba(27,108,168,0.35)'; ctx.lineWidth=1; ctx.stroke();
+    // labels
+    mono(ctx,10,'rgba(95,122,141,0.9)');
+    ctx.textAlign='center';
+    ctx.fillText('B', cx, cy-R*1.28);
+    ctx.textAlign='left'; ctx.fillText('|↑⟩', cx+R*0.34, cy-R*0.72);
+    ctx.fillText('|↓⟩', cx+R*0.34, cy+R*0.80);
+    ctx.restore();
+  });
+})();
+
+/* ---------------- 1 : Stern–Gerlach ---------------- */
+(function act1(){
+  const cv = document.getElementById('c1');
+  let mode='q', G=1, V=520;
+  const pts=[], hits=[];
+  let acc=0;
+  const outCount = document.getElementById('a1count');
+  const outGap = document.getElementById('a1gap');
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s, cy=h*0.55;
+    const x0 = Math.max(44, w*0.075), xm0 = w*0.34, xm1 = w*0.585, xs = w-64;
+    const sp = 620*(V/520);
+    const T = (xm1-xm0)/sp, drift = (xs-xm1)/sp;
+    const amp = 62*G*Math.pow(520/V,2);
+    const a = (2*amp)/(T*T + 2*T*drift);
+
+    grid(ctx,w,h,44);
+    ctx.strokeStyle='rgba(13,35,51,0.16)'; ctx.setLineDash([3,7]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,cy); ctx.lineTo(xs,cy); ctx.stroke(); ctx.setLineDash([]);
+
+    // oven
+    ctx.fillStyle='#eef4f8'; rr(ctx,x0-46,cy-26,62,52,7); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.20)'; ctx.stroke();
+    ctx.fillStyle=C.amber; ctx.beginPath(); ctx.arc(x0+16,cy,3,0,TAU); ctx.fill();
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='center'; ctx.fillText('Ag', x0-15, cy+3);
+
+    // magnet
+    const pw = xm1-xm0;
+    function pole(y, hh, flip){
+      ctx.fillStyle = flip ? 'rgba(27,108,168,0.10)' : 'rgba(191,59,43,0.09)';
+      rr(ctx,xm0,y,pw,hh,5); ctx.fill();
+      ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle = flip ? C.blue : C.red;
+      ctx.font='600 11px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+      ctx.fillText(flip?'N':'S', xm0+pw/2, flip? y+hh-9 : y+16);
+    }
+    pole(cy-118, 72, true);
+    pole(cy+46, 72, false);
+    ctx.strokeStyle='rgba(13,35,51,0.08)';
+    for (let i=0;i<5;i++){
+      const x = xm0 + pw*(i+0.5)/5;
+      ctx.beginPath(); ctx.moveTo(x, cy-46); ctx.lineTo(x, cy+46); ctx.stroke();
+    }
+
+    // particles
+    acc += dt;
+    while (acc > 0.042){
+      acc -= 0.042;
+      if (pts.length < 240) pts.push({ x:x0, z:(Math.random()-0.5)*7, u: mode==='q' ? (Math.random()<0.5?-1:1) : (Math.random()*2-1) });
+    }
+    for (let i=pts.length-1;i>=0;i--){
+      const p = pts[i];
+      p.x += sp*dt;
+      const tm = (p.x-x0)/sp, tStart = (xm0-x0)/sp;
+      let z;
+      if (p.x < xm0) z = p.z;
+      else if (p.x <= xm1){ const u = tm-tStart; z = p.z + 0.5*a*u*u; }
+      else { z = p.z + 0.5*a*T*T + a*T*(tm-tStart-T); }
+      if (p.x >= xs){ hits.push({ z, u:p.u, life:1 }); pts.splice(i,1); continue; }
+      ctx.fillStyle = p.u>0 ? C.blue : C.red;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(p.x, cy-z, 1.8, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // screen
+    const sx = xs;
+    ctx.fillStyle='#f7fafc'; rr(ctx,sx, h*0.5-132, 14, 264, 4); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.stroke();
+    for (let i=hits.length-1;i>=0;i--){
+      const hh = hits[i];
+      hh.life -= dt*0.09;
+      if (hh.life<=0){ hits.splice(i,1); continue; }
+      ctx.globalAlpha = hh.life*0.85;
+      ctx.fillStyle = hh.u>0 ? C.blue : C.red;
+      ctx.beginPath(); ctx.arc(sx+7, cy-hh.z, 1.5, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    mono(ctx,9,'rgba(95,122,141,0.9)'); ctx.textAlign='center';
+    ctx.fillText('屏', sx+7, h*0.5-144);
+
+    if (outCount) outCount.textContent = mode==='q' ? '2 束' : '连续晕带';
+    if (outGap) outGap.innerHTML = (amp/62).toFixed(2) + '<em>a.u.</em>';
+  });
+
+  const g = document.getElementById('a1g'), v = document.getElementById('a1v');
+  g.addEventListener('input', () => { G = parseFloat(g.value); document.getElementById('a1gv').textContent = G.toFixed(2); });
+  v.addEventListener('input', () => { V = parseFloat(v.value); document.getElementById('a1vv').textContent = V.toFixed(0); });
+  const bq = document.getElementById('a1q'), bc = document.getElementById('a1cl');
+  bq.addEventListener('click', () => { mode='q'; bq.setAttribute('aria-pressed','true'); bc.setAttribute('aria-pressed','false'); hits.length=0; });
+  bc.addEventListener('click', () => { mode='c'; bc.setAttribute('aria-pressed','true'); bq.setAttribute('aria-pressed','false'); hits.length=0; });
+  document.getElementById('a1r').addEventListener('click', () => { hits.length=0; pts.length=0; });
+})();
+
+/* ---------------- 2 : Bloch + echo + Zeeman ---------------- */
+(function act2(){
+  const cv = document.getElementById('c2');
+  const N = 170, beta = 0.62;
+  const bAxis = [0, Math.sin(beta), Math.cos(beta)];
+  let B = 1, dB = 0.12, running = true, echoPing = 0;
+  let spins = [], hist = [];
+  const outCoh = document.getElementById('a2coh');
+  const outW = document.getElementById('a2w');
+  const outZ = document.getElementById('a2z');
+
+  function gauss(){
+    let u=0,v=0; while(u===0) u=Math.random(); while(v===0) v=Math.random();
+    return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);
+  }
+  function reset(){
+    spins = [];
+    for (let i=0;i<N;i++) spins.push({ v:[0,0,1], dw: 1 + 0.55*dB*gauss() });
+    hist = []; echoPing = 0;
+  }
+  function rot(v,b,th){
+    const c = Math.cos(th), s = Math.sin(th);
+    const d = b[0]*v[0]+b[1]*v[1]+b[2]*v[2];
+    const cx = b[1]*v[2]-b[2]*v[1], cy = b[2]*v[0]-b[0]*v[2], cz = b[0]*v[1]-b[1]*v[0];
+    return [v[0]*c+cx*s+b[0]*d*(1-c), v[1]*c+cy*s+b[1]*d*(1-c), v[2]*c+cz*s+b[2]*d*(1-c)];
+  }
+  reset();
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const cx = w*0.43, cy = h*0.53, R = Math.min(w*0.28, h*0.39);
+    const omega0 = 1.15*B;
+    if (running){
+      for (const sp of spins) sp.v = rot(sp.v, bAxis, omega0*sp.dw*dt);
+      if (hist.length===0 || performance.now()-hist[hist.length-1].t > 60){
+        let mx=0,my=0,mz=0;
+        for (const sp of spins){ mx+=sp.v[0]; my+=sp.v[1]; mz+=sp.v[2]; }
+        hist.push({ t:performance.now(), s: Math.hypot(mx,my,mz)/N });
+        if (hist.length>240) hist.shift();
+      }
+    }
+    if (echoPing>0) echoPing = Math.max(0, echoPing-dt*1.5);
+
+    const az=-0.55, el=0.40;
+    const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el);
+    const P = v => {
+      const x1 = v[0]*ca - v[1]*sa, y1 = v[0]*sa + v[1]*ca;
+      return [cx + R*x1, cy - R*(v[2]*ce - y1*se), v[2]*se + y1*ce];
+    };
+
+    grid(ctx,w,h,44);
+
+    const sg = ctx.createRadialGradient(cx-R*0.3,cy-R*0.35,R*0.05,cx,cy,R);
+    sg.addColorStop(0,'rgba(27,108,168,0.07)'); sg.addColorStop(1,'rgba(27,108,168,0.012)');
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+    ctx.strokeStyle='rgba(13,35,51,0.10)';
+    for (let ring=0; ring<3; ring++){
+      ctx.beginPath();
+      for (let i=0;i<=64;i++){
+        const a = i/64*TAU;
+        const v = ring===0 ? [Math.cos(a),Math.sin(a),0] : ring===1 ? [Math.cos(a),0,Math.sin(a)] : [0,Math.cos(a),Math.sin(a)];
+        const p = P(v);
+        i? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]);
+      }
+      ctx.stroke();
+    }
+    // spins
+    for (const sp of spins){
+      const p = P(sp.v), front = p[2]>0;
+      ctx.globalAlpha = front?0.75:0.28;
+      ctx.fillStyle = C.blue;
+      ctx.beginPath(); ctx.arc(p[0],p[1], front?1.8:1.4, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    let mx=0,my=0,mz=0;
+    for (const sp of spins){ mx+=sp.v[0]; my+=sp.v[1]; mz+=sp.v[2]; }
+    const M = Math.hypot(mx,my,mz)/N;
+    if (M>0.004){
+      const mv = [mx/N/M, my/N/M, mz/N/M];
+      const p0 = P([0,0,0]), p1 = P([mv[0]*M*0.92, mv[1]*M*0.92, mv[2]*M*0.92]);
+      ctx.strokeStyle=C.ink; ctx.fillStyle=C.ink; ctx.lineWidth=2.2; ctx.lineCap='round';
+      arrow2(ctx,p0[0],p0[1],p1[0],p1[1],8);
+    }
+    const bp = P([bAxis[0]*1.18, bAxis[1]*1.18, bAxis[2]*1.18]);
+    ctx.strokeStyle='rgba(169,98,13,0.75)'; ctx.fillStyle='rgba(169,98,13,0.75)';
+    ctx.lineWidth=1.4; ctx.setLineDash([4,5]);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(bp[0],bp[1]); ctx.stroke(); ctx.setLineDash([]);
+    mono(ctx,10,'rgba(169,98,13,0.9)'); ctx.textAlign='left';
+    ctx.fillText('B', bp[0]+8, bp[1]-2);
+
+    if (echoPing>0){
+      ctx.strokeStyle='rgba(13,148,136,'+(echoPing*0.55)+')'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(cx,cy,R*(1.02+(1-echoPing)*0.45),0,TAU); ctx.stroke();
+    }
+
+    // sparkline
+    const bx = w-236, by = h-100, bw = 200, bh = 62;
+    ctx.strokeStyle='rgba(13,35,51,0.14)'; ctx.strokeRect(bx,by,bw,bh);
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('相干度 S(t)', bx+8, by-7);
+    if (hist.length>1){
+      ctx.beginPath();
+      for (let i=0;i<hist.length;i++){
+        const x = bx + bw*(i/(hist.length-1));
+        const y = by + bh - bh*clamp(hist[i].s,0,1);
+        i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle=C.teal; ctx.lineWidth=1.6; ctx.stroke();
+    }
+
+    if (outCoh) outCoh.textContent = M.toFixed(2);
+    if (outW) outW.innerHTML = (28.0*B).toFixed(1) + '<em>GHz</em>';
+    if (outZ) outZ.innerHTML = (0.115*B).toFixed(3) + '<em>meV</em>';
+  });
+
+  // Zeeman figure
+  const cvb = document.getElementById('c2b');
+  makeScene(cvb, (s) => {
+    const {w,h,ctx} = s;
+    const x0=40, x1=w-18, yc=h*0.54;
+    const Bmax=2, Emax=0.24;
+    const X = b => x0 + (x1-x0)*(b/Bmax);
+    const Y = e => yc - (h*0.36)*(e/Emax);
+    grid(ctx,w,h,32);
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,h*0.94); ctx.lineTo(x1,h*0.94); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0,h*0.06); ctx.lineTo(x0,h*0.94); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('E', x0-10, h*0.05);
+    ctx.textAlign='center'; ctx.fillText('B', x1-6, h*0.94+14);
+    // E=0 dashed
+    ctx.strokeStyle='rgba(13,35,51,0.10)'; ctx.setLineDash([3,5]);
+    ctx.beginPath(); ctx.moveTo(x0,yc); ctx.lineTo(x1,yc); ctx.stroke(); ctx.setLineDash([]);
+    // levels
+    for (const sgn of [1,-1]){
+      ctx.beginPath();
+      for (let i=0;i<=60;i++){
+        const b = Bmax*i/60, e = 0.115*b*sgn*0.5;
+        const x = X(b), y = Y(e);
+        i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle = sgn>0 ? C.blue : C.red; ctx.lineWidth=1.8; ctx.stroke();
+    }
+    // photon at current B
+    const bx0 = X(B), e0 = 0.115*B*0.5;
+    ctx.fillStyle=C.blue; ctx.beginPath(); ctx.arc(bx0,Y(e0),3,0,TAU); ctx.fill();
+    ctx.fillStyle=C.red; ctx.beginPath(); ctx.arc(bx0,Y(-e0),3,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(13,148,136,0.85)'; ctx.lineWidth=1.5;
+    const yTop = Y(e0), yBot = Y(-e0);
+    let px = bx0+14, py = (yTop+yBot)/2, dir=1;
+    ctx.beginPath(); ctx.moveTo(px,py);
+    for (let i=0;i<5;i++){ px+=7; py += dir*4; ctx.lineTo(px,py); dir*=-1; }
+    ctx.stroke();
+    // ΔE bracket
+    ctx.strokeStyle='rgba(95,122,141,0.55)'; ctx.beginPath();
+    ctx.moveTo(bx0,Y(e0)); ctx.lineTo(bx0,Y(-e0)); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('ΔE', bx0+5, (yTop+yBot)/2-4);
+  });
+
+  document.getElementById('a2b').addEventListener('input', e => {
+    B = parseFloat(e.target.value); document.getElementById('a2bv').textContent = B.toFixed(2);
+  });
+  document.getElementById('a2d').addEventListener('input', e => {
+    dB = parseFloat(e.target.value); document.getElementById('a2dv').textContent = dB.toFixed(2);
+  });
+  document.getElementById('a2echo').addEventListener('click', () => {
+    for (const sp of spins) sp.v = [sp.v[0], -sp.v[1], -sp.v[2]];
+    echoPing = 1;
+  });
+  const pb = document.getElementById('a2pause');
+  pb.addEventListener('click', () => {
+    running = !running; pb.textContent = running?'暂停':'继续'; pb.classList.toggle('on', !running);
+  });
+  document.getElementById('a2reset').addEventListener('click', () => {
+    reset(); running = true; pb.textContent='暂停'; pb.classList.remove('on');
+  });
+})();
+
+/* ---------------- 3 : spin injection / diffusion ---------------- */
+(function act3(){
+  const cv = document.getElementById('c3');
+  let P = 0.6, lam = 0.7;
+  const outAcc = document.getElementById('a3acc');
+  const outLam = document.getElementById('a3lam');
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const x0=64, x1=w-46, yc=h*0.50;
+    const xf = x0 + (x1-x0)*0.30;      // FM interface
+    grid(ctx,w,h,44);
+
+    // wire
+    ctx.fillStyle='#f7fafc'; rr(ctx,x0,yc-30,x1-x0,60,6); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.18)'; ctx.lineWidth=1; ctx.stroke();
+    // FM region
+    const fg = ctx.createLinearGradient(x0,0,xf,0);
+    fg.addColorStop(0,'rgba(27,108,168,0.18)'); fg.addColorStop(1,'rgba(27,108,168,0.06)');
+    ctx.fillStyle=fg; rr(ctx,x0,yc-30,xf-x0,60,6); ctx.fill();
+    ctx.strokeStyle='rgba(27,108,168,0.35)'; ctx.stroke();
+
+    mono(ctx,10,'rgba(95,122,141,0.95)'); ctx.textAlign='center';
+    ctx.fillText('铁磁体  FM', (x0+xf)/2, yc+52);
+    ctx.fillText('非磁金属  NM', (xf+x1)/2, yc+52);
+
+    // axis
+    const sig = v => Math.max(0, Math.exp(-v));
+    const dmu0 = 1.0*P/0.9;
+    const prof = x => {
+      if (x <= xf) return dmu0;
+      const u = (x-xf)/((x1-xf)*0.42*lam);
+      return dmu0*sig(u);
+    };
+    // curves: mu_up above, mu_down below
+    const top = yc-22, bot = yc+22;
+    ctx.beginPath();
+    for (let x=x0;x<=x1;x+=2){
+      const d = prof(x);
+      const y = top - d*16 - 6;
+      x===x0? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      if (x<xf) { /* flat */ }
+    }
+    ctx.strokeStyle=C.blue; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath();
+    for (let x=x0;x<=x1;x+=2){
+      const d = prof(x);
+      const y = bot + d*16 + 6;
+      x===x0? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=C.red; ctx.lineWidth=2; ctx.stroke();
+
+    // labels
+    mono(ctx,10,'rgba(27,108,168,0.95)'); ctx.textAlign='left';
+    ctx.fillText('μ↑', x1-26, top-30);
+    mono(ctx,10,'rgba(191,59,43,0.95)');
+    ctx.fillText('μ↓', x1-26, bot+44);
+
+    // interface line
+    ctx.strokeStyle='rgba(13,35,51,0.25)'; ctx.setLineDash([4,5]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(xf,yc-56); ctx.lineTo(xf,yc+56); ctx.stroke(); ctx.setLineDash([]);
+
+    // decay marker lambda
+    const xL = xf + (x1-xf)*0.42*lam;
+    ctx.strokeStyle='rgba(13,148,136,0.55)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(xf,yc+64); ctx.lineTo(xL,yc+64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xf,yc+64); ctx.lineTo(xf,yc+58); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xL,yc+64); ctx.lineTo(xL,yc+58); ctx.stroke();
+    mono(ctx,9,'rgba(13,148,136,0.95)'); ctx.textAlign='center';
+    ctx.fillText('λ_sf', (xf+xL)/2, yc+80);
+
+    // injection arrows
+    const ph = (performance.now()/1000);
+    for (let i=0;i<6;i++){
+      const x = x0 + ((i*46 + ph*26) % (xf-x0-14));
+      ctx.fillStyle = i%2 ? C.blue : C.red;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(x, yc, 2.4, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    if (outAcc) outAcc.textContent = (dmu0*0.92).toFixed(2);
+    if (outLam) outLam.textContent = lam.toFixed(2);
+  });
+
+  document.getElementById('a3p').addEventListener('input', e => {
+    P = parseFloat(e.target.value); document.getElementById('a3pv').textContent = P.toFixed(2);
+  });
+  document.getElementById('a3l').addEventListener('input', e => {
+    lam = parseFloat(e.target.value); document.getElementById('a3lv').textContent = lam.toFixed(2);
+  });
+})();
+
+/* ---------------- 4 : GMR / TMR ---------------- */
+(function act4(){
+  const cv = document.getElementById('c4');
+  let theta = 20*Math.PI/180, sweep = 0, tmr = false;
+  const RP = 1, GMR = 0.28, TMRK = 2.0;
+  const R = th => RP + (tmr?TMRK:GMR)*(1-Math.cos(th))/2;
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const cy = h*0.52;
+    if (sweep>0){
+      sweep -= dt/4.2;
+      if (sweep<=0){ sweep=0; theta=20*Math.PI/180; }
+      else { const p=1-sweep; theta = Math.PI*(0.5-0.5*Math.cos(TAU*p)); }
+      const sl=document.getElementById('a4th');
+      sl.value = Math.round(theta*180/Math.PI);
+      document.getElementById('a4thv').textContent = Math.round(theta*180/Math.PI)+'°';
+    }
+    grid(ctx,w,h,44);
+
+    // stack
+    const sx=54, sw=Math.min(270,w*0.29), y0=cy-96;
+    const layers=[
+      { y:y0,    hh:44, label:'钉扎层 M₁', fill:'rgba(191,59,43,0.07)', edge:'rgba(191,59,43,0.45)' },
+      { y:y0+48, hh:10, label:'隔离层',    fill:'rgba(13,35,51,0.05)',  edge:'rgba(13,35,51,0.18)' },
+      { y:y0+62, hh:44, label:'自由层 M₂', fill:'rgba(27,108,168,0.08)', edge:'rgba(27,108,168,0.45)' }
+    ];
+    layers.forEach(L=>{
+      ctx.fillStyle=L.fill; rr(ctx,sx,L.y,sw,L.hh,5); ctx.fill();
+      ctx.strokeStyle=L.edge; ctx.lineWidth=1; ctx.stroke();
+      mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+      ctx.fillText(L.label, sx+sw+10, L.y+L.hh/2+3);
+    });
+    ctx.strokeStyle=C.red; ctx.fillStyle=C.red; ctx.lineWidth=2;
+    arrow2(ctx, sx+sw*0.30, y0+22, sx+sw*0.70, y0+22, 7);
+    const fcx=sx+sw*0.5, fcy=y0+84;
+    const dx=Math.cos(theta)*sw*0.20, dy=-Math.sin(theta)*14;
+    ctx.strokeStyle=C.blue; ctx.fillStyle=C.blue; ctx.lineWidth=2.2;
+    arrow2(ctx, fcx-dx, fcy-dy, fcx+dx, fcy+dy, 7);
+
+    // current
+    const spd = 1/R(theta)*0.6;
+    ctx.fillStyle='rgba(169,98,13,0.8)';
+    for (let i=0;i<12;i++){
+      const x = sx + ((i*40 + performance.now()*0.05*spd) % (sw+6));
+      ctx.beginPath(); ctx.arc(x, cy+34, 1.9, 0, TAU); ctx.fill();
+    }
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('电流 →', sx, cy+62);
+
+    // R(θ)
+    const px0=w*0.56, px1=w-56, py0=cy-100, py1=cy+96;
+    const xOf = th => px0 + (px1-px0)*(th/Math.PI);
+    const yOf = r => py1 - (py1-py0)*((r-RP)/(tmr?TMRK:GMR))*0.80 - (py1-py0)*0.10;
+
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(px0,py0-16); ctx.lineTo(px0,py1+16); ctx.lineTo(px1+14,py1+16); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='left'; ctx.fillText('R', px0-15, py0-18);
+    ctx.textAlign='right'; ctx.fillText('θ', px1+16, py1+30);
+    ctx.textAlign='center';
+    ctx.fillText('0', px0, py1+30); ctx.fillText('90°', xOf(Math.PI/2), py1+30); ctx.fillText('180°', px1, py1+30);
+    ctx.strokeStyle='rgba(13,35,51,0.06)';
+    for (let i=0;i<=4;i++){
+      const y = py1 + (py0-py1)*i/4;
+      ctx.beginPath(); ctx.moveTo(px0,y); ctx.lineTo(px1,y); ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let i=0;i<=120;i++){
+      const th=Math.PI*i/120, x=xOf(th), y=yOf(R(th));
+      i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle=C.teal; ctx.lineWidth=2; ctx.stroke();
+
+    const mx=xOf(theta), my=yOf(R(theta));
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx,py1+16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(px0,my); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C.amber; ctx.beginPath(); ctx.arc(mx,my,4,0,TAU); ctx.fill();
+
+    const rv=R(theta);
+    document.getElementById('a4r').textContent = rv.toFixed(3);
+    document.getElementById('a4mr').innerHTML = Math.round((tmr?TMRK:GMR)*100)+'<em>%</em>';
+  });
+
+  const sl=document.getElementById('a4th');
+  sl.addEventListener('input', () => {
+    sweep=0; theta=parseFloat(sl.value)*Math.PI/180;
+    document.getElementById('a4thv').textContent = Math.round(parseFloat(sl.value))+'°';
+  });
+  document.getElementById('a4sweep').addEventListener('click', ()=>{ sweep=1; });
+  const bg=document.getElementById('a4g'), bt=document.getElementById('a4t');
+  bg.addEventListener('click', ()=>{ tmr=false; bg.setAttribute('aria-pressed','true'); bt.setAttribute('aria-pressed','false'); });
+  bt.addEventListener('click', ()=>{ tmr=true; bt.setAttribute('aria-pressed','true'); bg.setAttribute('aria-pressed','false'); });
+})();
+
+/* ---------------- 5 : Rashba ---------------- */
+(function act5(){
+  const cv = document.getElementById('c5');
+  let alpha=0.9, EF=1.2;
+
+  makeScene(cv, (s) => {
+    const {w,h,ctx} = s;
+    grid(ctx,w,h,44);
+
+    // E(k)
+    const lx0=70, lx1=w*0.46, ly0=h*0.14, ly1=h*0.84;
+    const kMax=2.1, eMax=4.2, shift=0.9;
+    const X = k => lx0 + (lx1-lx0)*((k+kMax)/(2*kMax));
+    const Y = e => ly1 - (ly1-ly0)*(e/eMax);
+
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(lx0,ly0-12); ctx.lineTo(lx0,ly1+12); ctx.lineTo(lx1+12,ly1+12); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='left'; ctx.fillText('E', lx0-16, ly0-12);
+    ctx.textAlign='right'; ctx.fillText('k', lx1+14, ly1+24);
+    ctx.setLineDash([2,6]); ctx.strokeStyle='rgba(13,35,51,0.10)';
+    ctx.beginPath(); ctx.moveTo(lx0,Y(0)); ctx.lineTo(lx1,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+
+    for (const sgn of [1,-1]){
+      ctx.beginPath();
+      for (let i=0;i<=200;i++){
+        const k=-kMax+2*kMax*i/200, e=k*k+sgn*alpha*Math.abs(k);
+        const x=X(k), y=Y(e);
+        i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle = sgn>0 ? C.blue : C.red; ctx.lineWidth=2; ctx.stroke();
+    }
+    ctx.setLineDash([4,5]); ctx.strokeStyle='rgba(169,98,13,0.7)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(lx0,Y(EF)); ctx.lineTo(lx1,Y(EF)); ctx.stroke(); ctx.setLineDash([]);
+    mono(ctx,9,'rgba(169,98,13,0.95)'); ctx.textAlign='left';
+    ctx.fillText('E_F', lx1-30, Y(EF)-7);
+
+    // circles
+    const ccx=w*0.73, ccy=h*0.52, cs=Math.min(w*0.105,h*0.28);
+    const disc=Math.sqrt(alpha*alpha+4*EF);
+    const kP=(-alpha+disc)/2, kM=(alpha+disc)/2;
+    if (kP*cs < cs*2.3){
+      ctx.strokeStyle='rgba(13,35,51,0.10)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(ccx-cs*2.2,ccy); ctx.lineTo(ccx+cs*2.2,ccy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ccx,ccy-cs*2.2); ctx.lineTo(ccx,ccy+cs*2.2); ctx.stroke();
+    }
+    const circle=(rad,col,sgn)=>{
+      ctx.strokeStyle=col; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(ccx,ccy,rad*cs,0,TAU); ctx.stroke();
+      for (let i=0;i<12;i++){
+        const a=i/12*TAU;
+        const px=ccx+Math.cos(a)*rad*cs, py=ccy-Math.sin(a)*rad*cs;
+        const nx=Math.sin(a)*sgn, ny=-Math.cos(a)*sgn;
+        const L=Math.min(18,cs*0.24);
+        ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.3;
+        arrow2(ctx,px,py,px+nx*L,py-ny*L,5);
+      }
+    };
+    circle(kM,'rgba(191,59,43,0.8)',-1);
+    circle(kP,'rgba(27,108,168,0.85)',1);
+
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='center'; ctx.fillText('k_x', ccx+cs*2.25, ccy+14);
+    ctx.textAlign='left'; ctx.fillText('k_y', ccx+6, ccy-cs*2.1);
+
+    document.getElementById('a5dk').textContent=(kM-kP).toFixed(2);
+    document.getElementById('a5sp').textContent='0.00';
+  });
+
+  document.getElementById('a5a').addEventListener('input', e=>{ alpha=parseFloat(e.target.value); document.getElementById('a5av').textContent=alpha.toFixed(2); });
+  document.getElementById('a5ef').addEventListener('input', e=>{ EF=parseFloat(e.target.value); document.getElementById('a5efv').textContent=EF.toFixed(2); });
+})();
+
+/* ---------------- 6 : Dirac cone ---------------- */
+(function act6(){
+  const cv = document.getElementById('c6');
+  let theta=0, auto=false;
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    if (auto){
+      theta = (theta + dt*0.7) % TAU;
+      const sl=document.getElementById('a6t');
+      sl.value = Math.round(theta*180/Math.PI);
+      document.getElementById('a6tv2').textContent = Math.round(theta*180/Math.PI)+'°';
+    }
+    const cx=w*0.36, cy=h*0.53, S=Math.min(w*0.19,h*0.33);
+    const az=-0.5, el=0.38;
+    const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el);
+    const P=(x,y,z)=>{
+      const x1=x*ca-y*sa, y1=x*sa+y*ca;
+      return [cx+S*x1, cy-S*(z*ce-y1*se), z*se+y1*ce];
+    };
+    grid(ctx,w,h,44);
+
+    const rim=(radius,zed,alpha)=>{
+      for (let i=0;i<96;i++){
+        const a0=i/96*TAU, a1=(i+1)/96*TAU;
+        const p0=P(Math.cos(a0)*radius,Math.sin(a0)*radius,zed);
+        const p1=P(Math.cos(a1)*radius,Math.sin(a1)*radius,zed);
+        const hue=(a0/TAU)*360;
+        ctx.strokeStyle=`hsla(${hue},62%,48%,${alpha})`;
+        ctx.lineWidth = radius>=0.99?2:1.2;
+        ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
+      }
+    };
+    for (const r of [0.5,0.75]) rim(r,-r,0.35);
+    rim(1.0,-1.0,0.85);
+    for (const r of [0.5,0.75]) rim(r,r,0.35);
+    rim(1.0,1.0,0.95);
+
+    ctx.strokeStyle='rgba(13,35,51,0.10)'; ctx.lineWidth=1;
+    for (let i=0;i<12;i++){
+      const a=i/12*TAU;
+      const pT=P(Math.cos(a),Math.sin(a),1), pB=P(Math.cos(a),Math.sin(a),-1);
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(pT[0],pT[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(pB[0],pB[1]); ctx.stroke();
+    }
+
+    const ag=ctx.createRadialGradient(cx,cy,0,cx,cy,22);
+    ag.addColorStop(0,'rgba(169,98,13,0.45)'); ag.addColorStop(1,'rgba(169,98,13,0)');
+    ctx.fillStyle=ag; ctx.beginPath(); ctx.arc(cx,cy,22,0,TAU); ctx.fill();
+    ctx.fillStyle=C.amber; ctx.beginPath(); ctx.arc(cx,cy,2.6,0,TAU); ctx.fill();
+
+    // electron
+    const r=0.72;
+    const ex=Math.cos(theta)*r, ey=Math.sin(theta)*r, ez=r;
+    const ep=P(ex,ey,ez);
+    const spin=[Math.sin(theta),-Math.cos(theta),0];
+    const sp2=P(ex+spin[0]*0.5, ey+spin[1]*0.5, ez);
+    const base=P(ex,ey,0);
+    ctx.strokeStyle='rgba(13,35,51,0.18)'; ctx.setLineDash([2,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(ep[0],ep[1]); ctx.lineTo(base[0],base[1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ep[0],ep[1]); ctx.lineTo(P(0,0,r)[0],P(0,0,r)[1]); ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.strokeStyle=C.ink; ctx.fillStyle=C.ink; ctx.lineWidth=2.2; ctx.lineCap='round';
+    arrow2(ctx,ep[0],ep[1],sp2[0],sp2[1],7);
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ep[0],ep[1],3.6,0,TAU); ctx.fill();
+    ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; ctx.stroke();
+
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='left';
+    ctx.fillText('E', cx+S*1.12, cy-S*1.14);
+    ctx.fillText('k', cx+S*1.12, cy+S*0.14);
+
+    // inset
+    const ix=w-176, iy=h*0.24, ir=56;
+    ctx.fillStyle='#ffffff'; ctx.strokeStyle='rgba(13,35,51,0.16)'; ctx.lineWidth=1;
+    ctx.fillRect(ix-ir-24, iy-ir-30, (ir+24)*2, (ir+30)*2); ctx.strokeRect(ix-ir-24, iy-ir-30, (ir+24)*2, (ir+30)*2);
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('表面俯视图', ix-ir-18, iy-ir-13);
+    ctx.strokeStyle='rgba(13,35,51,0.10)';
+    ctx.beginPath(); ctx.moveTo(ix-ir,iy); ctx.lineTo(ix+ir,iy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ix,iy-ir); ctx.lineTo(ix,iy+ir); ctx.stroke();
+    ctx.setLineDash([2,4]); ctx.strokeStyle='rgba(13,35,51,0.30)';
+    ctx.beginPath(); ctx.arc(ix,iy,ir*0.80,0,TAU); ctx.stroke(); ctx.setLineDash([]);
+    const kp=[ix+Math.cos(theta)*ir*0.80, iy-Math.sin(theta)*ir*0.80];
+    ctx.strokeStyle=C.ink; ctx.fillStyle=C.ink; ctx.lineWidth=1.6;
+    arrow2(ctx,ix,iy,kp[0],kp[1],6);
+    const tip=[ix+Math.sin(theta)*ir*0.52, iy-Math.cos(theta)*ir*0.52];
+    ctx.strokeStyle=C.teal; ctx.fillStyle=C.teal; ctx.lineWidth=2;
+    arrow2(ctx,ix,iy,tip[0],tip[1],6);
+
+    const deg=Math.round(theta*180/Math.PI);
+    document.getElementById('a6tv').textContent=deg+'°';
+    document.getElementById('a6berry').innerHTML=(theta/2/Math.PI).toFixed(2)+'<em>π</em>';
+  });
+
+  document.getElementById('a6t').addEventListener('input', e=>{
+    auto=false; document.getElementById('a6auto').classList.remove('on');
+    theta=parseFloat(e.target.value)*Math.PI/180;
+    document.getElementById('a6tv2').textContent=Math.round(parseFloat(e.target.value))+'°';
+  });
+  document.getElementById('a6auto').addEventListener('click', e=>{
+    auto=!auto; e.currentTarget.classList.toggle('on',auto);
+  });
+})();
+
+/* ---------------- 6 : spin Hall effect ---------------- */
+(function sec6(){
+  const cv = document.getElementById('c7');
+  let theta = 0.12, dir = 1;
+  const ps = [];
+  for (let i=0;i<110;i++) ps.push({ x:Math.random(), y:(Math.random()*2-1)*0.85, s: Math.random()<0.5?1:-1 });
+  const outT = document.getElementById('a7t');
+  const outA = document.getElementById('a7a');
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const x0=70, x1=w-70, y0=h*0.24, y1=h*0.76, H=y1-y0;
+    const yc=(y0+y1)/2;
+    grid(ctx,w,h,44);
+
+    ctx.fillStyle='#fbfdfe'; rr(ctx,x0,y0,x1-x0,H,10); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.18)'; ctx.lineWidth=1; ctx.stroke();
+
+    const acc = clamp(Math.abs(theta)/0.3,0,1);
+    const topUp = (theta*dir) >= 0;
+    const topRGB = topUp ? '27,108,168' : '191,59,43';
+    const botRGB = topUp ? '191,59,43' : '27,108,168';
+
+    // edge accumulation
+    const tg = ctx.createLinearGradient(0,y0,0,y0+52);
+    tg.addColorStop(0,'rgba('+topRGB+','+(0.05+acc*0.55)+')'); tg.addColorStop(1,'rgba('+topRGB+',0)');
+    ctx.fillStyle=tg; ctx.fillRect(x0+1,y0,x1-x0-2,52);
+    const bg = ctx.createLinearGradient(0,y1-52,0,y1);
+    bg.addColorStop(0,'rgba('+botRGB+',0)'); bg.addColorStop(1,'rgba('+botRGB+','+(0.05+acc*0.55)+')');
+    ctx.fillStyle=bg; ctx.fillRect(x0+1,y1-52,x1-x0-2,52);
+
+    // particles
+    for (const p of ps){
+      p.x += dir*0.20*dt;
+      p.y += -p.s*theta*1.9*dir*dt;
+      if (p.y < -0.97) p.y = -0.97;
+      if (p.y > 0.97) p.y = 0.97;
+      if (p.x > 1){ p.x = 0; p.y = (Math.random()*2-1)*0.55; }
+      if (p.x < 0){ p.x = 1; p.y = (Math.random()*2-1)*0.55; }
+      const px = x0 + p.x*(x1-x0);
+      const py = yc + p.y*(H/2-10);
+      ctx.fillStyle = p.s>0 ? C.blue : C.red;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(px,py,2.2,0,TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = p.s>0 ? C.blue : C.red; ctx.fillStyle = p.s>0 ? C.blue : C.red; ctx.lineWidth=1;
+      const dy = p.s>0 ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+dy*7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px,py+dy*7); ctx.lineTo(px-2.2,py+dy*3.6); ctx.lineTo(px+2.2,py+dy*3.6); ctx.closePath(); ctx.fill();
+    }
+
+    // current arrow
+    ctx.strokeStyle='rgba(169,98,13,0.8)'; ctx.fillStyle='rgba(169,98,13,0.8)'; ctx.lineWidth=1.6;
+    const ax0 = dir>0 ? x0-30 : x1+30, ax1 = dir>0 ? x0-56 : x1+56;
+    arrow2(ctx, ax0, yc, ax1, yc, 7);
+    mono(ctx,10,'rgba(169,98,13,0.9)'); ctx.textAlign='center';
+    ctx.fillText('I', (ax0+ax1)/2, yc-12);
+
+    // labels
+    mono(ctx,10,'rgba('+topRGB+',0.9)'); ctx.textAlign='left';
+    ctx.fillText(topUp ? '自旋 ↑ 堆积' : '自旋 ↓ 堆积', x0+10, y0-10);
+    mono(ctx,10,'rgba('+botRGB+',0.9)');
+    ctx.fillText(topUp ? '自旋 ↓ 堆积' : '自旋 ↑ 堆积', x0+10, y1+20);
+
+    if (outT) outT.textContent = theta.toFixed(3);
+    if (outA) outA.textContent = acc>0.66?'强':acc>0.33?'中':'弱';
+  });
+
+  document.getElementById('a7s').addEventListener('input', e=>{
+    theta = parseFloat(e.target.value);
+    document.getElementById('a7sv').textContent = theta.toFixed(3);
+  });
+  document.getElementById('a7rev').addEventListener('click', ()=>{
+    dir *= -1;
+    for (const p of ps){ p.y = (Math.random()*2-1)*0.55; p.x = Math.random(); }
+  });
+})();
+
+/* ---------------- 7 : band inversion (BHZ) ---------------- */
+(function sec7(){
+  const cv = document.getElementById('c8');
+  let M = -0.7, Bv = 1.0, sweep = 0;
+  const outGap = document.getElementById('a8gap');
+  const outPh = document.getElementById('a8ph');
+
+  function mixColor(w){          // w in [-1,1]; +1 blue, -1 red
+    const t = (1-w)/2;
+    const r = Math.round(27 + t*(191-27));
+    const g = Math.round(108 + t*(59-108));
+    const b = Math.round(168 + t*(43-168));
+    return 'rgb('+r+','+g+','+b+')';
+  }
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    if (sweep>0){
+      sweep -= dt/4.6;
+      if (sweep<=0){ sweep=0; M=1.4; }
+      else M = -1.4 + 2.8*(1-sweep);
+      const sl=document.getElementById('a8m');
+      sl.value = M; document.getElementById('a8mv').textContent = M.toFixed(2);
+    }
+    grid(ctx,w,h,44);
+
+    const x0=64, x1=w-56, yTop=h*0.10, yBot=h*0.68;
+    const kMax=2.2, eMax=2.8;
+    const X = k => x0 + (x1-x0)*((k+kMax)/(2*kMax));
+    const Y = e => (yTop+yBot)/2 - ((yBot-yTop)/2)*(e/eMax);
+
+    // axes
+    ctx.strokeStyle='rgba(13,35,51,0.20)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(X(0), yTop-10); ctx.lineTo(X(0), yBot+12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(x1, Y(0)); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='left'; ctx.fillText('E', x0-30, yTop-2);
+    ctx.textAlign='center'; ctx.fillText('k', X(0), yBot+26);
+
+    // bands
+    for (const sgn of [1,-1]){
+      let prev=null;
+      for (let i=0;i<=220;i++){
+        const k = -kMax + 2*kMax*i/220;
+        const E = Math.sqrt(k*k + Math.pow(M - Bv*k*k, 2));
+        const wgt = (M - Bv*k*k)/(E||1);
+        const x = X(k), y = Y(sgn*E);
+        if (prev){
+          ctx.strokeStyle = mixColor((wgt+prev.w)/2);
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(x,y); ctx.stroke();
+        }
+        prev = {x,y,w:wgt};
+      }
+    }
+
+    // gap bracket at k=0
+    const g0 = Math.abs(M);
+    ctx.strokeStyle='rgba(169,98,13,0.75)'; ctx.lineWidth=1.2; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(X(0), Y(g0)); ctx.lineTo(X(0), Y(-g0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(X(0)-6, Y(g0)); ctx.lineTo(X(0)+6, Y(g0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(0)-6, Y(-g0)); ctx.lineTo(X(0)+6, Y(-g0)); ctx.stroke();
+    mono(ctx,9.5,'rgba(169,98,13,0.95)'); ctx.textAlign='left';
+    ctx.fillText('2|M|', X(0)+10, Y(0));
+
+    // band labels
+    mono(ctx,10,'rgba(95,122,141,0.95)');
+    ctx.textAlign='left';
+    ctx.fillText('E₊', X(0.35), Y(eMax*0.86));
+    ctx.fillText('E₋', X(0.35), Y(-eMax*0.86));
+
+    // phase strip
+    const py = h*0.82, ph = 30;
+    const xM = m => x0 + (x1-x0)*((m+1.5)/3);
+    ctx.fillStyle='rgba(169,98,13,0.07)'; ctx.fillRect(x0, py, xM(0)-x0, ph);
+    ctx.fillStyle='rgba(27,108,168,0.10)'; ctx.fillRect(xM(0), py, x1-xM(0), ph);
+    ctx.strokeStyle='rgba(13,35,51,0.18)'; ctx.lineWidth=1; ctx.strokeRect(x0,py,x1-x0,ph);
+    mono(ctx,9,'rgba(169,98,13,0.95)'); ctx.textAlign='center';
+    ctx.fillText('平凡 · M < 0', (x0+xM(0))/2, py+20);
+    mono(ctx,9,'rgba(27,108,168,0.95)');
+    ctx.fillText('拓扑 · M > 0', (xM(0)+x1)/2, py+20);
+    ctx.strokeStyle='rgba(13,35,51,0.30)';
+    ctx.beginPath(); ctx.moveTo(xM(0),py-5); ctx.lineTo(xM(0),py+ph+5); ctx.stroke();
+
+    const mx = xM(clamp(M,-1.5,1.5));
+    ctx.fillStyle=C.ink;
+    ctx.beginPath(); ctx.moveTo(mx,py-4); ctx.lineTo(mx-6,py-13); ctx.lineTo(mx+6,py-13); ctx.closePath(); ctx.fill();
+    mono(ctx,10,'rgba(13,35,51,0.9)'); ctx.textAlign='center';
+    ctx.fillText('M', x1+22, py+ph/2+4);
+
+    if (outGap) outGap.textContent = (2*g0).toFixed(2);
+    if (outPh){
+      outPh.textContent = Math.abs(M)<0.001 ? '临界' : (M>0 ? '拓扑' : '平凡');
+      outPh.style.color = M>0 ? C.blue : (Math.abs(M)<0.001 ? C.amber : C.ink);
+    }
+  });
+
+  document.getElementById('a8m').addEventListener('input', e=>{
+    sweep=0; M=parseFloat(e.target.value);
+    document.getElementById('a8mv').textContent = M.toFixed(2);
+  });
+  document.getElementById('a8b').addEventListener('input', e=>{
+    Bv=parseFloat(e.target.value);
+    document.getElementById('a8bv').textContent = Bv.toFixed(2);
+  });
+  document.getElementById('a8sweep').addEventListener('click', ()=>{ sweep=1; M=1.4; });
+})();
+
+/* ---------------- 8 : QSH helical edge states ---------------- */
+(function sec8(){
+  const cv = document.getElementById('c9');
+  let disorder = 0.4, mag = false, back = 0, flips = 0;
+  let pathPts = [], pathLen = 1;
+  const ps = [];
+  for (let i=0;i<64;i++) ps.push({ s: Math.random(), spin: Math.random()<0.5?1:-1, cool:0 });
+  const outG = document.getElementById('a9g');
+  const outB = document.getElementById('a9b');
+
+  function buildPath(w,h){
+    const x0=w*0.18, x1=w*0.82, y0=h*0.26, y1=h*0.76;
+    const pts=[]; const st=5;
+    for (let x=x0;x<x1;x+=st) pts.push([x,y0]);
+    for (let y=y0;y<y1;y+=st) pts.push([x1,y]);
+    for (let x=x1;x>x0;x-=st) pts.push([x,y1]);
+    for (let y=y1;y>y0;y-=st) pts.push([x0,y]);
+    return pts;
+  }
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const pts = buildPath(w,h);
+    const L = pts.length;
+    grid(ctx,w,h,44);
+
+    // sample body
+    const x0=w*0.18, x1=w*0.82, y0=h*0.26, y1=h*0.76;
+    ctx.fillStyle='#f7fbfd'; rr(ctx,x0,y0,x1-x0,y1-y0,4); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.55)'; ctx.lineWidth=2; ctx.stroke();
+
+    // bulk insulation hatch
+    ctx.fillStyle='rgba(13,35,51,0.10)';
+    for (let y=y0+22;y<y1-10;y+=18){
+      for (let x=x0+22;x<x1-10;x+=18){
+        ctx.beginPath(); ctx.arc(x,y,0.9,0,TAU); ctx.fill();
+      }
+    }
+
+    // non-magnetic impurities
+    const nImp = Math.round(disorder*16);
+    ctx.fillStyle='rgba(120,140,155,0.55)';
+    for (let i=0;i<nImp;i++){
+      const idx = Math.floor((i+0.5)/nImp*L);
+      const p = pts[idx];
+      ctx.beginPath(); ctx.arc(p[0],p[1],3.2,0,TAU); ctx.fill();
+    }
+
+    // magnetic impurities
+    const magIdx = [Math.floor(L*0.22), Math.floor(L*0.58), Math.floor(L*0.80)];
+    if (mag){
+      for (const mi of magIdx){
+        const p = pts[mi];
+        ctx.fillStyle='rgba(191,59,43,0.9)';
+        ctx.beginPath(); ctx.arc(p[0],p[1],5,0,TAU); ctx.fill();
+        ctx.strokeStyle='#fff'; ctx.lineWidth=1.2;
+        ctx.beginPath(); ctx.moveTo(p[0]-2.4,p[1]); ctx.lineTo(p[0]+2.4,p[1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p[0],p[1]-2.4); ctx.lineTo(p[0],p[1]+2.4); ctx.stroke();
+      }
+    }
+
+    // particles
+    const speed = 16;
+    for (const p of ps){
+      p.cool = Math.max(0, p.cool-dt);
+      p.s = (p.s + p.spin*speed*dt/L + 1) % 1;
+      const idx = Math.floor(p.s*L);
+      const q = pts[idx], q2 = pts[(idx+2)%L];
+      let tx = q2[0]-q[0], ty = q2[1]-q[1];
+      const tl = Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+
+      if (mag && p.cool<=0){
+        for (const mi of magIdx){
+          const mp = pts[mi];
+          if (Math.hypot(q[0]-mp[0], q[1]-mp[1]) < 11){
+            p.spin *= -1; p.cool = 0.5; flips++; back += 0.55;
+            break;
+          }
+        }
+      }
+
+      const col = p.spin>0 ? C.blue : C.red;
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(q[0],q[1],2.6,0,TAU); ctx.fill();
+      // spin arrow perpendicular to velocity
+      const nx = -ty*p.spin, ny = tx*p.spin;
+      ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1;
+      arrow2(ctx,q[0],q[1],q[0]+nx*9,q[1]+ny*9,4);
+    }
+
+    back = Math.max(0, back - dt*0.8);
+    const G = Math.max(0.2, 2 - back*0.32);
+
+    mono(ctx,10,'rgba(95,122,141,0.95)'); ctx.textAlign='left';
+    ctx.fillText('体内绝缘', x0+6, y0-10);
+    mono(ctx,10,'rgba(27,108,168,0.95)');
+    ctx.fillText('边缘：自旋↑ →', x1-120, y0-10);
+    mono(ctx,10,'rgba(191,59,43,0.95)');
+    ctx.fillText('← 自旋↓', x1-120, y1+22);
+
+    if (outG) outG.innerHTML = G.toFixed(2) + '<em>e²/h</em>';
+    if (outB) outB.textContent = flips;
+  });
+
+  document.getElementById('a9d').addEventListener('input', e=>{
+    disorder = parseFloat(e.target.value);
+    document.getElementById('a9dv').textContent = disorder.toFixed(2);
+  });
+  const mb = document.getElementById('a9mag');
+  mb.addEventListener('click', ()=>{
+    mag = !mag; mb.classList.toggle('on', mag);
+    if (mag) mb.textContent = '移除磁性杂质'; else mb.textContent = '加入磁性杂质';
+  });
+  document.getElementById('a9reset').addEventListener('click', ()=>{
+    mag=false; mb.classList.remove('on'); mb.textContent='加入磁性杂质';
+    back=0; flips=0;
+  });
+})();
+
+/* ---------------- 11 : STT switching ---------------- */
+(function sec11(){
+  const cv = document.getElementById('cStt');
+  let ang = 0, target = 0, pulse = 0, J = 1.35;
+  const outA = document.getElementById('aSttAng');
+  const outS = document.getElementById('aSttState');
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const cx = w*0.5, cy = h*0.56, L = Math.min(w*0.17, h*0.31);
+    grid(ctx,w,h,44);
+
+    if (pulse > 0){
+      pulse -= dt;
+      if (J > 1){
+        ang += dt*(J-1)*2.0*Math.max(0.3, Math.sin(ang));
+        if (ang > Math.PI) ang = Math.PI;
+      } else {
+        ang += dt*0.9*Math.sin(performance.now()/70)*Math.max(0.25, Math.sin(ang));
+        if (ang < 0) ang = 0;
+      }
+      if (pulse <= 0) target = ang > Math.PI/2 ? Math.PI : 0;
+    } else {
+      ang += (target-ang)*Math.min(1, dt*5);
+    }
+
+    // base disc
+    ctx.fillStyle='rgba(27,108,168,0.07)';
+    ctx.beginPath(); ctx.ellipse(cx,cy,L*0.62,L*0.20,0,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(27,108,168,0.25)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(cx,cy,L*0.62,L*0.20,0,0,TAU); ctx.stroke();
+
+    // axis
+    ctx.strokeStyle='rgba(13,35,51,0.18)'; ctx.setLineDash([3,5]);
+    ctx.beginPath(); ctx.moveTo(cx,cy-L*1.05); ctx.lineTo(cx,cy+L*1.05); ctx.stroke(); ctx.setLineDash([]);
+    mono(ctx,10,'rgba(95,122,141,0.9)'); ctx.textAlign='left';
+    ctx.fillText('+z', cx+8, cy-L*1.02);
+    ctx.fillText('−z', cx+8, cy+L*1.02);
+
+    // target ghost
+    const gx = cx + Math.sin(target)*L*0.92, gy = cy - Math.cos(target)*L*0.92;
+    ctx.strokeStyle='rgba(13,148,136,0.35)'; ctx.fillStyle='rgba(13,148,136,0.35)'; ctx.lineWidth=1.4;
+    ctx.setLineDash([4,5]);
+    arrow2(ctx, cx,cy, gx,gy, 0);
+    ctx.setLineDash([]);
+
+    // magnetization arrow
+    const tx = cx + Math.sin(ang)*L, ty = cy - Math.cos(ang)*L;
+    ctx.strokeStyle=C.blue; ctx.fillStyle=C.blue; ctx.lineWidth=3; ctx.lineCap='round';
+    arrow2(ctx, cx,cy, tx,ty, 12);
+    ctx.beginPath(); ctx.arc(cx,cy,3.4,0,TAU); ctx.fillStyle='#fff'; ctx.fill();
+    ctx.strokeStyle=C.blue; ctx.lineWidth=1.6; ctx.stroke();
+
+    // pulse bar
+    const bw = w*0.30, bx = cx-bw/2, by = h-34;
+    ctx.fillStyle='rgba(13,35,51,0.06)'; ctx.fillRect(bx,by,bw,6);
+    if (pulse > 0){
+      ctx.fillStyle = J>1 ? C.teal : 'rgba(169,98,13,0.6)';
+      ctx.fillRect(bx,by,bw*(pulse/1.6),6);
+    }
+    mono(ctx,9,'rgba(95,122,141,0.9)'); ctx.textAlign='center';
+    ctx.fillText('电流脉冲', cx, by-8);
+
+    const deg = Math.round(ang*180/Math.PI);
+    if (outA) outA.textContent = deg + '°';
+    if (outS) outS.textContent = ang < 0.25 ? '↑ 向上' : (ang > 2.89 ? '↓ 向下' : '翻转中…');
+  });
+
+  document.getElementById('aSttJ').addEventListener('input', e=>{
+    J = parseFloat(e.target.value);
+    document.getElementById('aSttJv').textContent = J.toFixed(2);
+  });
+  document.getElementById('aSttPulse').addEventListener('click', ()=>{
+    pulse = 1.6; target = ang;
+  });
+  document.getElementById('aSttReset').addEventListener('click', ()=>{
+    ang = 0; target = 0; pulse = 0;
+  });
+})();
+
+/* ---------------- 15 : Berry phase ---------------- */
+(function sec15(){
+  const cv = document.getElementById('cBerry');
+  let th0 = 60*Math.PI/180, phi = 0;
+  const outOm = document.getElementById('aBom');
+  const outG = document.getElementById('aBg');
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    const cx = w*0.42, cy = h*0.52, R = Math.min(w*0.27, h*0.38);
+    const az=-0.55, el=0.40;
+    const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el);
+    const P = (v) => {
+      const x1 = v[0]*ca - v[1]*sa, y1 = v[0]*sa + v[1]*ca;
+      return [cx + R*x1, cy - R*(v[2]*ce - y1*se), v[2]*se + y1*ce];
+    };
+    phi = (phi + dt*0.62) % TAU;
+
+    grid(ctx,w,h,44);
+
+    // sphere
+    const sg = ctx.createRadialGradient(cx-R*0.3,cy-R*0.35,R*0.05,cx,cy,R);
+    sg.addColorStop(0,'rgba(27,108,168,0.07)'); sg.addColorStop(1,'rgba(27,108,168,0.012)');
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.fill();
+    ctx.strokeStyle='rgba(13,35,51,0.22)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+
+    // latitude circle
+    const st = Math.sin(th0), ct = Math.cos(th0);
+    ctx.beginPath();
+    for (let i=0;i<=90;i++){
+      const a=i/90*TAU;
+      const p=P([st*Math.cos(a), st*Math.sin(a), ct]);
+      i? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]);
+    }
+    ctx.fillStyle='rgba(27,108,168,0.10)'; ctx.fill();
+    ctx.strokeStyle='rgba(27,108,168,0.55)'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for (let i=0;i<=90;i++){
+      const a=i/90*TAU;
+      const p=P([st*Math.cos(a), st*Math.sin(a), ct]);
+      i? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]);
+    }
+    ctx.stroke();
+
+    // travelled arc
+    ctx.beginPath();
+    for (let i=0;i<=60;i++){
+      const a=phi*i/60;
+      const p=P([st*Math.cos(a), st*Math.sin(a), ct]);
+      i? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]);
+    }
+    ctx.strokeStyle=C.teal; ctx.lineWidth=2.6; ctx.stroke();
+
+    // moving state vector
+    const rv=[st*Math.cos(phi), st*Math.sin(phi), ct];
+    const p1=P(rv), p0=P([0,0,0]);
+    ctx.strokeStyle=C.ink; ctx.fillStyle=C.ink; ctx.lineWidth=2;
+    arrow2(ctx,p0[0],p0[1],p1[0],p1[1],8);
+    ctx.beginPath(); ctx.arc(p1[0],p1[1],4,0,TAU); ctx.fillStyle=C.ink; ctx.fill();
+
+    // transported vector (tangent, rotates by gamma)
+    const psi = (1-ct)*phi;
+    const tvec=[-Math.sin(phi), Math.cos(phi), 0];
+    const uvec=[rv[1]*tvec[2]-rv[2]*tvec[1], rv[2]*tvec[0]-rv[0]*tvec[2], rv[0]*tvec[1]-rv[1]*tvec[0]];
+    const dir=[tvec[0]*Math.cos(psi)+uvec[0]*Math.sin(psi),
+               tvec[1]*Math.cos(psi)+uvec[1]*Math.sin(psi),
+               tvec[2]*Math.cos(psi)+uvec[2]*Math.sin(psi)];
+    const q=P([rv[0]+dir[0]*0.34, rv[1]+dir[1]*0.34, rv[2]+dir[2]*0.34]);
+    ctx.strokeStyle=C.teal; ctx.fillStyle=C.teal; ctx.lineWidth=2.4;
+    arrow2(ctx,p1[0],p1[1],q[0],q[1],7);
+
+    // phase dial
+    const dx=w-130, dy=h*0.40, dr=44;
+    ctx.strokeStyle='rgba(13,35,51,0.16)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(dx,dy,dr,0,TAU); ctx.stroke();
+    for (let i=0;i<8;i++){
+      const a=i/8*TAU;
+      ctx.beginPath();
+      ctx.moveTo(dx+Math.cos(a)*dr*0.86, dy+Math.sin(a)*dr*0.86);
+      ctx.lineTo(dx+Math.cos(a)*dr, dy+Math.sin(a)*dr);
+      ctx.stroke();
+    }
+    const gam = (1-ct)*phi/2;      // Berry phase, spin-1/2
+    ctx.strokeStyle=C.ink; ctx.fillStyle=C.ink; ctx.lineWidth=2;
+    arrow2(ctx,dx,dy,dx+Math.cos(gam-Math.PI/2)*dr*0.72, dy+Math.sin(gam-Math.PI/2)*dr*0.72, 0);
+    mono(ctx,9,'rgba(95,122,141,0.95)'); ctx.textAlign='center';
+    ctx.fillText('相位 φ', dx, dy+dr+18);
+
+    const om = TAU*(1-ct);
+    if (outOm) outOm.innerHTML = om.toFixed(2) + '<em>sr</em>';
+    if (outG) outG.innerHTML = (gam/Math.PI).toFixed(2) + '<em>π</em>';
+  });
+
+  document.getElementById('aBth').addEventListener('input', e=>{
+    th0 = parseFloat(e.target.value)*Math.PI/180;
+    document.getElementById('aBthv').textContent = e.target.value + '°';
+    phi = 0;
+  });
+  document.getElementById('aBgo').addEventListener('click', ()=>{ phi = 0; });
+})();
+
+/* ---------------- 16 : Rabi ---------------- */
+(function sec16(){
+  const cv = document.getElementById('cRabi');
+  let Om=0.9, det=0, t=0, lastT=0;
+  const outP = document.getElementById('aRP');
+  const outW = document.getElementById('aRW');
+  const T = 22;
+
+  makeScene(cv, (s,dt) => {
+    const {w,h,ctx} = s;
+    t = (t + dt) % T;
+    const Weff = Math.hypot(Om,det);
+    const A = Om*Om/(Weff*Weff);
+    const Pv = tt => A*Math.pow(Math.sin(Weff*tt/2), 2);
+
+    grid(ctx,w,h,44);
+    const x0=64, x1=w-50, y0=h*0.14, y1=h*0.80;
+    const X = tt => x0 + (x1-x0)*(tt/T);
+    const Y = p => y1 - (y1-y0)*p;
+
+    // axes
+    ctx.strokeStyle='rgba(13,35,51,0.20)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,y0-10); ctx.lineTo(x0,y1+10); ctx.lineTo(x1+10,y1+10); ctx.stroke();
+    mono(ctx,9,'rgba(95,122,141,0.95)');
+    ctx.textAlign='right'; ctx.fillText('P↑', x0-8, y0+2);
+    ctx.textAlign='center'; ctx.fillText('t', x1+10, y1+26);
+    ctx.fillText('0', x0, y1+26); ctx.fillText('1', x0-14, y0+18);
+    ctx.setLineDash([3,5]); ctx.strokeStyle='rgba(13,35,51,0.10)';
+    ctx.beginPath(); ctx.moveTo(x0,Y(1)); ctx.lineTo(x1,Y(1)); ctx.stroke(); ctx.setLineDash([]);
+
+    // curve
+    ctx.beginPath();
+    for (let i=0;i<=300;i++){
+      const tt=T*i/300;
+      const x=X(tt), y=Y(Pv(tt));
+      i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle=C.blue; ctx.lineWidth=2; ctx.stroke();
+
+    // marker
+    const mx=X(t), my=Y(Pv(t));
+    ctx.strokeStyle='rgba(191,59,43,0.5)'; ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(mx,y1+10); ctx.lineTo(mx,my); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C.red; ctx.beginPath(); ctx.arc(mx,my,4.5,0,TAU); ctx.fill();
+
+    if (outP) outP.textContent = Pv(t).toFixed(2);
+    if (outW) outW.textContent = Weff.toFixed(2);
+  });
+
+  document.getElementById('aRdr').addEventListener('input', e=>{
+    Om = parseFloat(e.target.value);
+    document.getElementById('aRdrv').textContent = Om.toFixed(2);
+    t = 0;
+  });
+  document.getElementById('aRdet').addEventListener('input', e=>{
+    det = parseFloat(e.target.value);
+    document.getElementById('aRdetv').textContent = det.toFixed(2);
+    t = 0;
+  });
+})();
+
+/* ---------------- live phenomenon readouts ---------------- */
+(function phenom(){
+  const $ = id => document.getElementById(id);
+  const val = id => { const e = $(id); return e ? (parseFloat(e.value) || 0) : 0; };
+  const txt = id => { const e = $(id); return e ? e.textContent.trim() : ''; };
+  const pr = id => { const e = $(id); return e ? e.getAttribute('aria-pressed') === 'true' : false; };
+  const on = id => { const e = $(id); return e ? e.classList.contains('on') : false; };
+  const set = (id, s) => { const e = $(id); if (e && e.textContent !== s) e.textContent = s; };
+
+  function run(){
+    const g = val('a1g');
+    set('ph1', g < 0.02
+      ? '磁场梯度为零，原子不受力，束斑合回中心的一条线。'
+      : (pr('a1cl')
+        ? '经典磁矩可以连续取向，屏幕上是一条连续的晕带。'
+        : '磁矩投影只有两个允许的测量结果，因此出现上下两个偏转方向。'));
+
+    const dB = val('a2d');
+    const coh = parseFloat(txt('a2coh')) || 1;
+    set('ph4', dB < 0.01
+      ? '磁场完全均匀，所有自旋同步进动，相干度一直保持 1。'
+      : (coh > 0.6
+        ? '进动频率出现微小差异，自旋云开始散开，相干度缓慢下降。'
+        : (coh > 0.15
+          ? '相位已经明显散开，横向信号衰减——这就是 T₂*。此时可以试试回波脉冲。'
+          : '相干度接近 0，信号几乎消失。发射 180° 脉冲，散开的相位会原路倒带、重新聚拢。')));
+
+    const P = val('a3p'), lam = val('a3l');
+    set('ph5', P < 0.02
+      ? '注入极化为零：界面上没有自旋积累，两侧化学势重合。'
+      : (lam < 0.4
+        ? 'λ_sf 很短，自旋积累在界面附近就衰减殆尽——自旋"记不住"多远。'
+        : '自旋积累按 e^(−x/λ_sf) 衰减；λ_sf 越大，自旋能传得越远。'));
+
+    const th = Math.round(val('a4th'));
+    set('ph7', th < 3
+      ? '两层磁化平行，自旋相关散射最弱，电阻最小 R_P。'
+      : (th > 177
+        ? '两层磁化反平行，电阻最大 R_AP——这就是自旋阀的两个存储态。'
+        : '两层夹角 θ 时，电阻按 (1−cosθ)/2 在最大与最小之间连续变化' + (pr('a4t') ? '；隧道结的 MR 比明显更大。' : '。')));
+
+    const a = val('a5a');
+    set('ph9', a < 0.02
+      ? 'α = 0：两条能带完全重合，自旋简并，没有自旋–动量锁定。'
+      : 'α ≠ 0：费米圈劈裂成两条，每个波矢上的自旋沿切向排列，两圈手性相反。');
+
+    const sht = val('a7s');
+    set('ph10', Math.abs(sht) < 0.005
+      ? '自旋霍尔角为零，电子不被偏折，两侧没有自旋积累。'
+      : (sht > 0
+        ? '自旋↑偏向上边缘、自旋↓偏向下边缘，两侧形成相反的自旋积累，净电荷不变。'
+        : '自旋霍尔角为负：偏折方向整体调转，自旋↑堆到了下边缘。'));
+
+    const J = val('aSttJ'), st = txt('aSttState');
+    set('ph11', J < 1
+      ? '电流低于阈值：磁化只会晃动，脉冲结束后回到原方向。'
+      : (st.indexOf('↓') >= 0
+        ? '已翻转：磁化沿进动轨迹走到反向，状态变成 ↓。'
+        : (st.indexOf('翻转') >= 0
+          ? '正在进动翻转中——此刻撤掉电流，磁化会停在半路。'
+          : '电流超过阈值：施加脉冲后磁化会一路翻到反向。')));
+
+    const M = val('a8m');
+    set('ph12', Math.abs(M) < 0.02
+      ? 'M ≈ 0：能隙在 k = 0 处闭合，系统处于临界点，两条能带在此相遇。'
+      : (M < 0
+        ? 'M < 0：能带没有反转，是平凡绝缘体，k=0 处能隙为 2|M|。'
+        : 'M > 0：k=0 与 k→∞ 处的质量项异号，能带发生反转，材料进入拓扑相。'));
+
+    set('ph13', on('a9mag')
+      ? '磁性杂质破坏了时间反演对称性，背散射被打开，电导从 2e²/h 掉了下来。'
+      : '非磁杂质无法让电子掉头：两侧通道互为时间反演伙伴，电导稳定在 2e²/h。');
+
+    const dth = Math.round(val('a6t'));
+    set('ph14', '自旋始终垂直于动量、躺在表面内（自旋·动量 = 0）。θ 转过 2π，Berry 相位累积到 π；当前 θ = ' + dth + '°。');
+
+    const t0 = Math.round(val('aBth'));
+    set('ph15', t0 < 20
+      ? '路径贴近极点，围出的立体角很小，Berry 相位趋近 0。'
+      : (t0 > 160
+        ? '路径贴近另一极点，立体角接近 4π，Berry 相位接近 2π（与 0 等价）。'
+        : (Math.abs(t0 - 90) < 3
+          ? '沿赤道走一圈，立体角 2π，Berry 相位正好是 π——傅科摆的特例。'
+          : '立体角越大，Berry 相位越大；它只由路径的几何决定，与走得快慢无关。')));
+
+    const Om = val('aRdr'), det = val('aRdet');
+    set('ph16', det < 0.01
+      ? '共振驱动：翻转概率能到 1，振荡频率就是驱动强度 Ω。'
+      : (det > 0.8
+        ? '失谐很大：翻转只能完成一部分，振荡反而更快（频率 √(Ω²+Δ²)）。'
+        : '有失谐：翻转不完全，振荡频率升高、幅度下降。'));
+  }
+
+  document.addEventListener('input', run, true);
+  document.addEventListener('click', run, true);
+  setInterval(run, 600);
+  run();
+})();
+
+/* ---------------- chrome ---------------- */
+(function chrome(){
+  const bar=document.getElementById('bar');
+  const links=[...document.querySelectorAll('.rail a')];
+  const secs=['sec1','sec2','sec3','sec4','sec5','sec6','sec7','sec8','sec9','sec10','sec11','sec12','sec13','sec14','sec15','sec16'].map(id=>document.getElementById(id));
+  const onScroll=()=>{
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    bar.style.width = (max>0 ? (window.scrollY/max*100) : 0)+'%';
+    let idx=-1;
+    secs.forEach((sec,i)=>{ if(sec && sec.getBoundingClientRect().top < window.innerHeight*0.42) idx=i; });
+    links.forEach((a,i)=>a.classList.toggle('on', i===idx));
+  };
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  },{threshold:0.06});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+
+})();
+</script>
+</body>
+</html>
