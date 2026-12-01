@@ -280,6 +280,47 @@ footer p{margin:0 0 14px;max-width:80ch}
 .sum li b{color:var(--ink);font-weight:600}
 .sum-next{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-family:var(--mono);
   font-size:11px;letter-spacing:.06em;color:var(--muted)}
+
+/* ---------- derive : 可折叠推导 ---------- */
+.derive{margin:24px 0;border:1px solid var(--line2);border-radius:11px;overflow:hidden;
+  background:linear-gradient(180deg,#ffffff,#f8fbfd);transition:border-color .25s,box-shadow .25s}
+.derive[open]{border-color:#a9cbe3;box-shadow:0 16px 34px -28px rgba(13,35,51,.55)}
+.derive>summary{display:flex;align-items:center;gap:11px;flex-wrap:wrap;cursor:pointer;list-style:none;
+  padding:13px 17px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--blue);user-select:none}
+.derive>summary::-webkit-details-marker{display:none}
+.derive>summary:hover{background:rgba(27,108,168,.035)}
+.derive>summary:focus-visible{outline:2px solid rgba(27,108,168,.45);outline-offset:-2px}
+.derive .dtag{flex:0 0 auto;padding:2px 8px;border:1px solid rgba(27,108,168,.3);border-radius:4px;
+  background:rgba(27,108,168,.06);font-size:9.5px;letter-spacing:.2em}
+.derive .dttl{flex:1 1 220px;min-width:0;font-family:var(--sans);font-size:14px;letter-spacing:.01em;color:var(--ink2)}
+.derive .dmin{flex:0 0 auto;font-size:10px;letter-spacing:.08em;color:var(--faint);white-space:nowrap}
+.derive .dico{position:relative;flex:0 0 auto;width:18px;height:18px;border:1px solid var(--line2);border-radius:50%;
+  transition:background .25s,border-color .25s}
+.derive .dico::before,.derive .dico::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:1.4px;
+  background:var(--blue);transform:translate(-50%,-50%);transition:transform .25s,opacity .25s}
+.derive .dico::after{transform:translate(-50%,-50%) rotate(90deg)}
+.derive[open] .dico{background:var(--blue);border-color:var(--blue)}
+.derive[open] .dico::before,.derive[open] .dico::after{background:#fff}
+.derive[open] .dico::after{transform:translate(-50%,-50%) rotate(0deg);opacity:0}
+.derive .dbody{padding:4px 20px 2px;border-top:1px dashed var(--line)}
+.dsteps{margin:14px 0 0;padding:0;list-style:none;counter-reset:ds}
+.dsteps>li{counter-increment:ds;position:relative;padding:0 0 13px 32px;font-size:14.5px;line-height:1.85;color:var(--ink2)}
+.dsteps>li::before{content:counter(ds);position:absolute;left:0;top:4px;width:19px;height:19px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:rgba(27,108,168,.07);
+  border:1px solid rgba(27,108,168,.16);color:var(--blue);font-family:var(--mono);font-size:10px}
+.dsteps>li:last-child{padding-bottom:4px}
+.dsteps b{color:var(--ink);font-weight:600}
+.dsteps .fx{display:inline-block;margin:3px 0;padding:2px 7px;border-radius:4px;background:rgba(27,108,168,.06);
+  font-family:var(--mono);font-size:12.5px;color:var(--blue-d);max-width:100%;overflow-x:auto;vertical-align:middle}
+.dres{margin:12px 0 16px;padding:11px 15px;border-left:2px solid var(--blue);border-radius:0 8px 8px 0;
+  background:var(--blue-l);font-size:13.5px;line-height:1.8;color:#134f7d}
+.dres b{display:block;margin-bottom:3px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--blue)}
+@media(max-width:640px){
+  .derive>summary{padding:12px 14px;gap:8px}
+  .derive .dttl{font-size:13px;flex-basis:100%}
+  .derive .dbody{padding:4px 15px 2px}
+  .dsteps>li{padding-left:27px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -358,6 +399,7 @@ footer p{margin:0 0 14px;max-width:80ch}
 <section class="toc" id="toc">
   <div class="wrap reveal">
     <p class="kicker">目录 <em>/ 五个学习模块 · 十六个知识点</em></p>
+    <p class="caption" style="margin:14px 0 26px;max-width:52ch">每节末尾都有一块 <b>推导</b>：点开就能看到公式是怎么一步步来的。建议先自己推一遍，再展开对照。</p>
     <div class="mods">
       <div class="mod">
         <div class="mod-h"><span class="mic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/></svg></span><div><h3>模块一 · 认识自旋</h3><p>§1–3 · 空间量子化、量子态、磁矩</p></div><span class="lvl a">入门</span></div>
@@ -475,6 +517,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>自旋不是转得快或慢：沿某个轴去测，投影只有两个可能值，没有中间地带。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">从受力算到屏幕上的两条斑点</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>能量。</b>磁矩在磁场里的能量是 E = −μ·B；取 B 沿 z 轴，只有 μ<sub>z</sub> 起作用：<span class="fx">E = −μ<sub>z</sub>B<sub>z</sub></span>。</li>
+          <li><b>受力。</b>沿 z 方向的力是能量对 z 的负梯度：<span class="fx">F<sub>z</sub> = μ<sub>z</sub>·∂B<sub>z</sub>/∂z</span>。均匀磁场里梯度为零，原子不受净力——所以必须用非均匀磁场。</li>
+          <li><b>偏转。</b>设磁铁长 L、原子速率 v，在磁场里待 t = L/v，横向加速度 a = F<sub>z</sub>/m，于是 <span class="fx">δ = ½at² = μ<sub>z</sub>(∂B<sub>z</sub>/∂z)L²/(2mv²)</span>。出磁铁后还有一段自由漂移，会把 δ 再放大几倍。</li>
+          <li><b>经典预期。</b>若磁矩能指向任意方向，μ<sub>z</sub> 就在 −μ<sub>B</sub> 与 +μ<sub>B</sub> 之间连续取值，δ 也就连续——屏幕上该是一条晕带。</li>
+          <li><b>量子预期。</b>自旋投影只有 ±ħ/2 两个本征值，于是 μ<sub>z</sub> = ∓μ<sub>B</sub>，δ 只取 ±δ₀ 两个值——两个点。</li>
+          <li><b>估个数。</b>银原子 m ≈ 108 u、L ≈ 3.5 cm、v ≈ 500 m/s、∂B<sub>z</sub>/∂z ≈ 100 T/m（1 T/cm），代入得 δ₀ 约 0.1 mm 量级，与实验相符。注意 δ₀ ∝ (∂B<sub>z</sub>/∂z)/v²——这正是右侧两个滑杆在改的量。</li>
+        </ol>
+        <p class="dres"><b>结论</b>两条斑点不是"两个亮点"，而是"磁矩投影只能取两个值"的唯一可能图像；偏转大小由梯度与速度按 L²/(mv²) 的比例决定。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"自旋就是电子在自己转。"</s> 如果真是自转，要让一个半径 2.8×10⁻¹⁵ m 的小球带上 ħ/2 的角动量，表面速度得超过光速一百倍。自旋没有经典对应，把它想成"内禀角动量"就好——量纲对得上，图像对不上。</p></div>
   </div>
 </section>
@@ -524,6 +586,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>两个数（θ、φ）就装下了自旋的全部信息，这是所有自旋实验与量子比特的通用语言。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">四个实数，怎么只剩两个</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>数参数。</b>一般的二态写成 <span class="fx">|ψ⟩ = a|↑⟩ + b|↓⟩</span>，a、b 是复数，各含实部与虚部——共 4 个实数。</li>
+          <li><b>归一化。</b>总概率必须是 1：<span class="fx">|a|² + |b|² = 1</span>，减去 1 个自由度。</li>
+          <li><b>整体相位。</b>|ψ⟩ 与 e<sup>iχ</sup>|ψ⟩ 对所有测量给出完全相同的概率，是同一个态——再减去 1 个。</li>
+          <li><b>剩下 2 个。</b>两个独立实数正好是球面的两个坐标：<span class="fx">|ψ⟩ = cos(θ/2)|↑⟩ + e<sup>iφ</sup> sin(θ/2)|↓⟩</span>。</li>
+          <li><b>对应到球面。</b>算三个期望值：⟨σ<sub>z</sub>⟩ = |a|² − |b|² = cosθ，⟨σ<sub>x</sub>⟩ = sinθcosφ，⟨σ<sub>y</sub>⟩ = sinθsinφ——拼起来正是单位球面上的一个点。</li>
+          <li><b>那个 θ/2。</b>θ 从 0 转到 2π，箭头只走完半个球面，回来时态变成 −|ψ⟩；要转 4π 才真正复原。这就是"自旋 1/2"这个名字的来历。</li>
+        </ol>
+        <p class="dres"><b>结论</b>Bloch 球不是画着好看：它是"归一化 + 整体相位无关"这两条约束的直接结果。两个数装下全部信息，也正是量子比特的语言。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"Bloch 球上的点是电子在空间里的位置。"</s> 不是。球面是<b>状态空间</b>：半径恒为 1，球面上每一点是一个纯态；球内的点对应混合态——退相干之后，自旋箭头会缩进球里。</p></div>
   </div>
 </section>
@@ -561,6 +643,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">g − 2 ≈ 0.00232，这个"反常磁矩"来自电子与真空涨落的相互作用，理论值与实验值在小数点后十位一致。也正因为 g 不为 1，自旋的磁矩比同样角动量的轨道磁矩大一倍——在磁性材料里，这正是磁性的主要来源。</p>
       <div class="oneline"><b>一句话</b>自旋的磁矩是"两倍"的，这个 2 不是巧合，是相对论量子力学的必然。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">那个"2"是从哪来的</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>经典起点。</b>带电体转动时 μ = (q/2m)L，于是"磁矩/角动量"这个比例是 e/2m——对轨道运动成立。</li>
+          <li><b>写成无量纲。</b>把 μ<sub>L</sub> 写成 <span class="fx">μ<sub>L</sub> = −1·(eħ/2m)(L/ħ)</span>，括号里的 eħ/2m 就是玻尔磁子 μ<sub>B</sub>，前面的系数 1 就叫"轨道的 g 因子"。</li>
+          <li><b>自旋的形式一样，系数不同。</b><span class="fx">μ<sub>S</sub> = −g·μ<sub>B</sub>·S/ħ</span>，实验测出 g 接近 2，而不是 1。</li>
+          <li><b>2 的来源。</b>狄拉克方程把自旋放进相对论量子力学，自动给出 g = 2——不需要额外假设，这是"相对论的签名"。</li>
+          <li><b>0.0023 的来源。</b>量子电动力学的展开 <span class="fx">g/2 = 1 + α/2π + …</span>，α ≈ 1/137 给出一阶修正 0.00116，高阶项凑成 0.002319…，与实验吻合到 12 位。</li>
+          <li><b>放进磁场。</b>E = −μ<sub>z</sub>B = ±½gμ<sub>B</sub>B，于是 <span class="fx">ΔE = gμ<sub>B</sub>B</span>；取 g ≈ 2、B = 1 T：0.116 meV = k<sub>B</sub>×1.35 K = h×28 GHz。</li>
+        </ol>
+        <p class="dres"><b>结论</b>g ≈ 2 不是拟合参数，是相对论的结果；偏离 2 的那 0.0023 是真空涨落。室温的 k<sub>B</sub>T ≈ 26 meV 远大于 0.116 meV，所以孤立自旋必须靠各向异性"钉住"才稳定。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"g = 2 是精确值。"</s> 狄拉克方程给出的 2 只是一阶近似。精确值是 2.002319…，多出来的部分来自量子涨落，已被测量到 12 位有效数字——这是 QED 最硬的证据之一。</p></div>
   </div>
@@ -639,6 +741,27 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>自旋可以转、可以翻，也可以被"救"回来——在半路给它一个 180° 脉冲，散开的相位会原路倒带，重新聚拢。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">为什么是"绕圈"而不是"倒下"</span>
+        <span class="dmin">7 步 · 约 5 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>力矩。</b>磁场对磁矩施加 τ = μ×B；把 μ = −γS 代入（γ = gμ<sub>B</sub>/ħ &gt; 0）。</li>
+          <li><b>角动量定理。</b><span class="fx">dS/dt = τ = γ B×S</span>。这是一个纯粹的"转动"方程，不含阻尼项。</li>
+          <li><b>解。</b>取 B 沿 z，可得 S<sub>z</sub> 恒定，横向分量以角频率 ω = γB 匀速旋转：<span class="fx">S<sub>x</sub> = S<sub>⊥</sub>cos(ωt)，S<sub>y</sub> = −S<sub>⊥</sub>sin(ωt)</span>。</li>
+          <li><b>物理含义。</b>|S| 不变、S 与 B 的夹角也不变，变的只有方位角——这就是<b>进动</b>。静磁场永远掰不倒自旋。</li>
+          <li><b>加进弛豫。</b>真实体系要补上两项：横向相位衰减 1/T₂、纵向回到平衡 1/T₁，得到 <span class="fx">dS/dt = γB×S − (S<sub>x</sub>,S<sub>y</sub>)/T₂ − (S<sub>z</sub>−S<sub>z</sub><sup>eq</sup>)/T₁</span>。</li>
+          <li><b>共振。</b>再横向加一个 B₁cos(ωt)：换到随 B 一起转的坐标系，B₁ 变成"静止"的；当 ω = γB 时它始终推在同一个方向上，自旋就能被连续翻动。</li>
+          <li><b>数值。</b>γ/2π = 28.02 GHz/T；1 T 时进动周期只有 36 ps——所以自旋器件的工作频率天然在微波段。</li>
+        </ol>
+        <p class="dres"><b>结论</b>ω = γB 是解出来的，不是假设的；共振条件是它的直接推论。要让自旋翻转，得在"对的频率"上推，而不是把静磁场加大。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"磁场会把自旋掰到和磁场同向。"</s> 静磁场只让它进动，不改变它朝向 B 的夹角。要让自旋真正翻转，需要的是<b>共振的</b>交变场（或者一个足够快的脉冲），而不是更强更久的静磁场。</p></div>
   </div>
 </section>
@@ -686,6 +809,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>自旋能扩散，但只能扩散几个 λ<sub>sf</sub>。这个长度由材料决定，也是自旋器件的尺寸下限。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">从扩散方程到 λ<sub>sf</sub> = √(Dτ)</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>定义积累。</b>注入之后，自旋↑与自旋↓的数目不再相等，记 <span class="fx">n<sub>s</sub> = n<sub>↑</sub> − n<sub>↓</sub></span>（等价地是化学势差 Δμ = μ<sub>↑</sub> − μ<sub>↓</sub>）。</li>
+          <li><b>扩散流。</b>自旋像浓度一样从多的地方流向少的地方：<span class="fx">j<sub>s</sub> = −D∇n<sub>s</sub></span>，D 是扩散系数。</li>
+          <li><b>守恒律。</b>某处自旋数的变化 = 流进来的 − 弛豫掉的：<span class="fx">∂n<sub>s</sub>/∂t = D∇²n<sub>s</sub> − n<sub>s</sub>/τ<sub>sf</sub></span>。</li>
+          <li><b>求稳态。</b>令时间项为零，得到 <span class="fx">D d²n<sub>s</sub>/dx² = n<sub>s</sub>/τ<sub>sf</sub></span>，解是指数衰减：n<sub>s</sub>(x) = n<sub>s</sub>(0)·e<sup>−x/λ</sup>。</li>
+          <li><b>读出长度。</b>代回即得 <span class="fx">λ<sub>sf</sub> = √(Dτ<sub>sf</sub>)</span>：走得越远，越需要"扩散快"和"活得久"同时成立。</li>
+          <li><b>估个数。</b>铜：D ≈ 10⁻² m²/s、τ<sub>sf</sub> ≈ 10 ps → λ<sub>sf</sub> ≈ 300 nm；铂的自旋寿命短得多，λ<sub>sf</sub> 只有几纳米。室温下"几微米"已经是很好的材料。</li>
+        </ol>
+        <p class="dres"><b>结论</b>自旋能走多远，由一个长度 λ<sub>sf</sub> 决定：超过几个 λ<sub>sf</sub> 信号就基本归零。这就是自旋器件的尺寸下限，也解释了为什么"电导率失配"会让注入效率大跌。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"自旋流就是自旋极化电流。"</s> 两者不同：自旋极化电流是"净电荷在流动，且携带自旋偏向"；纯自旋流则是自旋↑向一边、自旋↓向另一边，<b>净电荷为零</b>。自旋霍尔效应产生的就是后者。</p></div>
   </div>
 </section>
@@ -709,6 +852,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">两种散射机制的"纯度依赖"正好相反，于是有一个交叉点：在某个散射率下自旋寿命最长。这也是自旋电子学里选材料的基本权衡——<b>太干净</b>，Dyakonov–Perel 机制下的自旋会因进动失相而很快散掉；<b>太脏</b>，Elliott–Yafet 机制又会把自旋翻掉。<br>室温下铜的 τ<sub>sf</sub> 约 10 ps（对应 λ<sub>sf</sub> ≈ 300 nm），半导体可到 ns 量级，硅量子点里的电子自旋可以活到毫秒。</p>
       <div class="oneline"><b>一句话</b>自旋寿命不是一个数，而是一场"越干净越好"和"越脏越好"之间的拔河。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">两种机制为什么"纯度依赖"相反</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>DP 的起点。</b>自旋–轨道耦合让每个波矢 k 感受到一个自己的等效磁场，自旋以 <span class="fx">Ω(k) ∝ k</span> 进动。</li>
+          <li><b>两次散射之间。</b>电子平均自由时间 τ<sub>p</sub>，这段时间里累积的相位 <span class="fx">φ ≈ Ωτ<sub>p</sub></span>。</li>
+          <li><b>随机行走。</b>每次散射把 k 重新随机化，相位一步一步乱走；t 时间内走 N = t/τ<sub>p</sub> 步，相位方差 <span class="fx">⟨φ²⟩ = NΩ²τ<sub>p</sub>² = t·Ω²τ<sub>p</sub></span>。</li>
+          <li><b>读出 DP 的寿命。</b>令 ⟨φ²⟩ = t/τ<sub>sf</sub>，得 <span class="fx">1/τ<sub>sf</sub> = Ω²τ<sub>p</sub></span>，即 τ<sub>sf</sub> ∝ 1/τ<sub>p</sub>：越脏（散射越多），自旋反而越稳。</li>
+          <li><b>再看 EY。</b>自旋–轨道耦合把 |↑⟩ 与 |↓⟩ 混进同一个波函数，每次动量散射有概率 p ≈ (Δ<sub>SO</sub>/Δ<sub>gap</sub>)² 顺带翻自旋，于是 <span class="fx">1/τ<sub>sf</sub> = p/τ<sub>p</sub></span>，即 τ<sub>sf</sub> ∝ τ<sub>p</sub>：越干净越稳。</li>
+          <li><b>合起来。</b><span class="fx">1/τ<sub>sf</sub> = a/τ<sub>p</sub> + bτ<sub>p</sub></span>，在 τ<sub>p</sub> = √(a/b) 处取极小——自旋寿命最长的地方，就在两种机制的交界处。</li>
+        </ol>
+        <p class="dres"><b>结论</b>"材料越纯越好"只在 EY 主导时成立；DP 主导时适度散射反而延长寿命。选材料要先判断自己落在哪个机制。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"材料越纯，自旋寿命一定越长。"</s> 只有在 Elliott–Yafet 主导时才成立。在 Dyakonov–Perel 主导的半导体里，适度散射反而会打断进动、延长自旋寿命——这就是所谓的"运动窄化"。</p></div>
   </div>
@@ -787,6 +950,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>自旋方向可以被"翻译"成电阻值。所有自旋存储器，都是靠这一步来读的。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">双电流模型：为什么电阻会随夹角变</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>两种散射率。</b>铁磁体里自旋↑与磁化同向，散射弱；自旋↓反向，散射强。写成 <span class="fx">R<sub>↑</sub> = R(1−β)，R<sub>↓</sub> = R(1+β)</span>，β 是自旋不对称度（≈ 电流极化率）。</li>
+          <li><b>两条通道并联。</b>自旋在输运中基本守恒，电子不会中途"换道"，所以两种自旋各走各的、总电阻按并联算：<span class="fx">R = R<sub>↑</sub>R<sub>↓</sub>/(R<sub>↑</sub>+R<sub>↓</sub>)</span>。</li>
+          <li><b>平行（P）。</b>↑ 穿过 ↑、↓ 穿过 ↓，两条通道都"顺"：<span class="fx">R<sub>P</sub> = R(1−β²)</span>。</li>
+          <li><b>反平行（AP）。</b>每种自旋都必然穿过一层"逆着它"的材料：<span class="fx">R<sub>AP</sub> = R</span>。</li>
+          <li><b>磁电阻比。</b><span class="fx">MR = (R<sub>AP</sub> − R<sub>P</sub>)/R<sub>P</sub> = β²/(1−β²)</span>。β = 0.35 给 14%，β = 0.5 给 33%，与实验 10%–50% 同量级。</li>
+          <li><b>中间角度。</b>磁化夹角 θ 时，只有投影 cosθ 参与，电阻随角度连续变化：<span class="fx">R(θ) = R<sub>P</sub> + ΔR(1−cosθ)/2</span>——平行最小、反平行最大。</li>
+        </ol>
+        <p class="dres"><b>结论</b>GMR 的大小完全由自旋不对称度 β 决定，而 β 由材料决定；角度依赖是一条干净的余弦，这就是自旋阀能当"角度传感器"的原因。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"磁电阻是磁场对电子施加的洛伦兹力。"</s> 洛伦兹力不做功，但它确实能偏转载流子、改变电荷输运（普通磁阻就是这么来的）。不过 GMR 的来源不是它，而是<b>自旋相关的散射</b>：自旋与磁化同向的电子散射弱，反向的散射强。本质是量子力学的交换作用，不是经典磁力。</p></div>
   </div>
 </section>
@@ -841,6 +1024,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">GMR 与 TMR 的机制不同：前者是<b>自旋相关散射</b>，后者是<b>自旋相关隧穿</b>。隧道结的电阻大（kΩ 量级），输出信号强、功耗低，因此成了 MRAM 与高灵敏度磁传感器的标准结构。<br>MgO 的关键在于<b>相干隧穿</b>：势垒的对称性只让特定轨道、特定自旋的电子通过，等效于把自旋极化率推到接近 1。这也解释了为什么同样材料，MgO 结能比 AlOₓ 结高一个量级。</p>
       <div class="oneline"><b>一句话</b>把"散射"换成"隧穿"，磁电阻从百分之几十跳到百分之几百。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">Jullière 公式是怎么来的</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>隧穿电流。</b>电子从一侧"渗"到另一侧，概率正比于两侧费米面附近的态密度之积：<span class="fx">I<sub>↑</sub> ∝ D<sub>1↑</sub>D<sub>2↑</sub>，I<sub>↓</sub> ∝ D<sub>1↓</sub>D<sub>2↓</sub></span>。</li>
+          <li><b>平行。</b>两种自旋各自找到同向的态：<span class="fx">G<sub>P</sub> ∝ D<sub>1↑</sub>D<sub>2↑</sub> + D<sub>1↓</sub>D<sub>2↓</sub></span>。</li>
+          <li><b>反平行。</b>自旋必须找到"反向"的态：<span class="fx">G<sub>AP</sub> ∝ D<sub>1↑</sub>D<sub>2↓</sub> + D<sub>1↓</sub>D<sub>2↑</sub></span>。</li>
+          <li><b>引入极化。</b>定义 <span class="fx">P<sub>i</sub> = (D<sub>i↑</sub> − D<sub>i↓</sub>)/(D<sub>i↑</sub> + D<sub>i↓</sub>)</span>，把两侧的 D 都写成 (1±P) 的形式。</li>
+          <li><b>化简。</b>两式相除，得 <span class="fx">TMR = (G<sub>P</sub> − G<sub>AP</sub>)/G<sub>AP</sub> = 2P<sub>1</sub>P<sub>2</sub>/(1 − P<sub>1</sub>P<sub>2</sub>)</span>。</li>
+          <li><b>看趋势。</b>P = 0.5 时 TMR = 67%；P → 1 时分母趋于 0，磁电阻可以非常大。MgO 的对称性筛选正是把有效 P 推向 1，所以能做到百分之几百。</li>
+        </ol>
+        <p class="dres"><b>结论</b>Jullière 公式说：TMR 只取决于两个界面的自旋极化率，与中间层厚度（在模型内）无直接关系。厚度只通过隧穿概率的指数因子影响绝对电阻，不影响比值。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"TMR 只是把 GMR 放大一点。"</s> 两者的物理过程完全不同：一个是体散射，一个是势垒隧穿；温度依赖、偏压依赖、噪声特性都不一样。隧道结的偏压升高时 TMR 反而会下降。</p></div>
   </div>
@@ -916,6 +1119,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>让电子往某个方向跑，自旋就横过来。用电流控制自旋，不需要任何磁铁。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">跑起来，为什么就多出一个磁场</span>
+        <span class="dmin">6 步 · 约 5 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>参考系。</b>实验室里只有电场 E；换到电子的运动参考系，E 经过洛伦兹变换出现等效磁场 <span class="fx">B<sub>eff</sub> ≈ −(v×E)/c²</span>。</li>
+          <li><b>界面的电场。</b>结构反演不对称让 E 垂直于平面（沿 ẑ），电子的 v ∝ k，于是 <span class="fx">B<sub>eff</sub> ∝ k×ẑ</span>——它随 k 线性增长。</li>
+          <li><b>写成哈密顿量。</b><span class="fx">H<sub>R</sub> = α(σ<sub>x</sub>k<sub>y</sub> − σ<sub>y</sub>k<sub>x</sub>) = α(σ×k)·ẑ</span>，α 是 Rashba 系数。</li>
+          <li><b>对角化。</b>本征值 <span class="fx">E<sub>±</sub>(k) = ħ²k²/2m ± α|k|</span>：两条同心抛物线，费米圈劈裂 <span class="fx">Δk = 2mα/ħ²</span>。</li>
+          <li><b>自旋方向。</b>本征态给出 <span class="fx">⟨σ⟩ ∝ (k<sub>y</sub>, −k<sub>x</sub>, 0)/|k|</span>——永远垂直于 k、躺在平面内。k 转一圈，自旋跟着转一圈。</li>
+          <li><b>做成晶体管。</b>电子走长度 L 后，两个本征态累积的相位差 <span class="fx">Δθ = (E<sub>+</sub>−E<sub>−</sub>)L/(ħv) = 2mαL/ħ²</span>。用栅压改 α 就改 Δθ，这就是 Datta–Das 自旋场效应晶体管。InAs 中 α ≈ 10⁻¹¹ eV·m、L ≈ 1 μm 时 Δθ 约为 2π。</li>
+        </ol>
+        <p class="dres"><b>结论</b>不需要磁铁：自旋朝向被"往哪跑"唯一锁定，栅压改一个系数就能控制转多少度。这是"用电控制自旋"最早的具体方案。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"自旋-轨道耦合就是电子绕核转产生的磁场作用于自己。"</s> 那只是原子内部的版本。在界面、表面和半导体异质结里，更主要的是<b>结构反演不对称</b>带来的 Rashba 项——它来自整体势场，随栅压可调，这也正是它能被做成器件的理由。</p></div>
   </div>
 </section>
@@ -965,6 +1188,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>一条电流，两侧自旋方向相反。电荷流和自旋流，可以分开走。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">电荷流怎么被拆成纯自旋流</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>偏折相反。</b>自旋↑与自旋↓在自旋–轨道耦合下受到的横向"推力"方向相反：一个往左、一个往右。</li>
+          <li><b>自旋霍尔角。</b>把偏折效率写成一个无量纲数 <span class="fx">θ<sub>SH</sub> = σ<sub>xy</sub><sup>s</sup>/σ<sub>xx</sub></span>：横向自旋电导与纵向电荷电导之比。</li>
+          <li><b>写成自旋流。</b><span class="fx">j<sub>s</sub> = θ<sub>SH</sub>(ħ/2e)·j<sub>c</sub>×ŝ</span>，方向由电流与自旋方向共同决定。</li>
+          <li><b>为什么净电荷为零。</b>两种自旋往相反方向偏折：电荷流一正一负正好抵消，自旋流却同向叠加——于是得到"只有自旋、没有电流"的纯自旋流。</li>
+          <li><b>在边界积累。</b>∂n<sub>s</sub>/∂t = −∇·j<sub>s</sub>，横向输运把自旋推到样品边缘，再由扩散（§5）与弛豫平衡，积累厚度 ~ λ<sub>sf</sub>。</li>
+          <li><b>逆效应。</b>把自旋流注入重金属，它会被"整流"成电荷流，两端出现电压 <span class="fx">V ∝ θ<sub>SH</sub>λ<sub>sf</sub>j<sub>s</sub></span>——实验室正是用这个办法测 θ<sub>SH</sub>。</li>
+        </ol>
+        <p class="dres"><b>结论</b>θ<sub>SH</sub> 一个数同时决定"能造多少自旋流"和"能测到多少电压"；它的符号决定自旋堆在哪一侧——所以 Pt 与 β-Ta 的符号相反，是选材料的关键信息。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"自旋霍尔效应需要外磁场。"</s> 不需要。它来自自旋-轨道耦合，在时间反演对称下依然存在。反倒是外磁场会破坏这种对称性，把两侧的自旋积累"搅浑"。</p></div>
   </div>
 </section>
@@ -1006,6 +1249,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">临界电流密度 <code>J<sub>c</sub></code> 是门槛：低于它，磁化只会晃动然后回到原方向；高于它，磁化沿进动轨迹一路翻到反向。真实器件里 J<sub>c</sub> 大约在 10⁶–10⁷ A/cm²，而 SOT 因为把写入路径和读取路径分开，通常能做到更低的写入能耗与更长的寿命。<br>把这一节和 § 7、§ 8 合起来看：GMR/TMR 负责"读"，STT/SOT 负责"写"——一个完整的存储单元就成立了。</p>
       <div class="oneline"><b>一句话</b>读出靠电阻，写入靠力矩：电流既能问出自旋，也能改写自旋。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">力矩、阈值和 J<sub>c</sub> 从哪来</span>
+        <span class="dmin">6 步 · 约 5 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>电流带角动量。</b>每个电子带 ħ/2，电流密度 J 对应角动量流 (ħ/2e)J——电流本身就是一支"角动量输送带"。</li>
+          <li><b>角动量守恒。</b>极化电流进入铁磁体后，横向的自旋分量在几个纳米内被吸收；它丢掉的那部分角动量，必须交给局域磁矩。</li>
+          <li><b>写进方程。</b>Landau–Lifshitz–Gilbert 加上 STT 项：<span class="fx">dm̂/dt = −γm̂×H<sub>eff</sub> + αm̂×dm̂/dt + τ<sub>STT</sub></span>，其中 <span class="fx">τ<sub>STT</sub> = −(γħJ/2eM<sub>s</sub>d)m̂×(m̂×p̂)</span>。</li>
+          <li><b>阈值。</b>驱动力矩要压过阻尼力矩才翻得动，于是 <span class="fx">J<sub>c</sub> ∝ (2e/ħ)αM<sub>s</sub>dH<sub>k</sub></span>：磁化越强、阻尼越大、器件越厚，阈值越高。</li>
+          <li><b>SOT 的路径。</b>相邻重金属先由自旋霍尔（§10）把 J 变成自旋流，再注入自由层，产生阻尼型力矩 <span class="fx">τ<sub>DL</sub> ∝ m̂×(m̂×σ)</span>。</li>
+          <li><b>为什么 SOT 受青睐。</b>读写路径分开（三端器件），写入电流不穿过隧道结，耐久性更好；代价是翻转方向往往还要靠额外对称性或一个小外场。两种机制的 J<sub>c</sub> 都在 10⁶–10⁷ A/cm² 量级，正对应仿真里 J/J<sub>c</sub> ≈ 1 的那条线。</li>
+        </ol>
+        <p class="dres"><b>结论</b>写自旋不需要磁场，只需要把角动量交给它——但要越过一个由阻尼与各向异性决定的阈值。STT 与 SOT 的差别，本质是"谁来搬这份角动量"。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"电流越大，翻得越快，总是更好。"</s> 翻转有阈值，也有"孵化时间"：脉冲太短，磁化还没转到该在的相位就撤了电流，反而失败。工程上是在电流、脉宽、能耗之间找一个窗口，而不是一味加大电流。</p></div>
   </div>
@@ -1081,6 +1344,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>能隙关闭再打开，能带的"身份"交换了——拓扑数就在这一刻变了。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">M 的符号为什么决定拓扑</span>
+        <span class="dmin">6 步 · 约 5 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>最简模型。</b>两带哈密顿量 <span class="fx">H(k) = (M − Bk²)σ<sub>z</sub> + A(k<sub>x</sub>σ<sub>x</sub> + k<sub>y</sub>σ<sub>y</sub>)</span>，M 是"质量项"。</li>
+          <li><b>能谱。</b><span class="fx">E<sub>±</sub>(k) = ±√(A²k² + (M−Bk²)²)</span>：k = 0 处能隙为 2|M|，M = 0 时闭合。</li>
+          <li><b>看 k = 0。</b>此时只有 (M)σ<sub>z</sub>，上带的"轨道身份"是 σ<sub>z</sub> = +1（M &gt; 0）或 −1（M &lt; 0）。</li>
+          <li><b>看 k → ∞。</b>质量项被 −Bk² 主导；取 B &gt; 0，它是负的，上带的身份固定为 σ<sub>z</sub> = −1。</li>
+          <li><b>比较两端。</b>M &gt; 0 时，k = 0 的身份 (+1) 与 k → ∞ 的身份 (−1) <b>相反</b>——能带发生了反转，是拓扑相；M &lt; 0 时两端都是 −1，没有反转，是平凡相。</li>
+          <li><b>判据与相变点。</b>结论是 <span class="fx">M/B &gt; 0 拓扑，M/B &lt; 0 平凡</span>；M = 0 时能隙闭合，系统暂时变成金属——这就是相变点。</li>
+        </ol>
+        <p class="dres"><b>结论</b>判断拓扑不需要看整条能带，只要比较 k = 0 与 k → ∞ 两个极限处的"轨道身份"是否交换。交换了，边界上就必须有不能消失的态。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"相变一定要有对称性的破缺。"</s> 拓扑相变不需要。系统的对称性在 M 变号前后完全一样，变的只是能带的连接方式（拓扑不变量）。这类相变叫<b>连续相变</b>，判据是能隙闭合。</p></div>
   </div>
 </section>
@@ -1129,6 +1412,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>两条通道互为"镜像"，谁也停不下来——这是拓扑保护的第一个可测量后果。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">为什么非磁杂质不能让它掉头</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>一维边缘。</b>边缘只有两个方向：能量 <span class="fx">E = ±ħv<sub>F</sub>k</span>，线性色散，没有能隙。</li>
+          <li><b>螺旋锁定。</b>+k 上的自旋是 ↑，−k 上的自旋是 ↓——两者互为时间反演伙伴（Kramers 对）。</li>
+          <li><b>背散射要什么。</b>"掉头"意味着 |k,↑⟩ → |−k,↑⟩，需要以 |−k,↑⟩ 为终态；但 Kramers 定理只保证 |−k,↓⟩ 与 |k,↑⟩ 简并，|−k,↑⟩ 并不是它的伙伴。</li>
+          <li><b>矩阵元为零。</b>非磁杂质势 V 与自旋无关，满足 T V T⁻¹ = V；于是 <span class="fx">⟨−k,↑|V|k,↑⟩ = −⟨−k,↑|V|k,↑⟩</span>，只能等于 0。</li>
+          <li><b>电导量子化。</b>没有背散射 → 透射率恒为 1 → 每个通道贡献 e²/h，一对螺旋通道给出 <span class="fx">G = 2e²/h</span>。</li>
+          <li><b>保护怎么失效。</b>磁性杂质（或外磁场）破坏时间反演，T V T⁻¹ = V 不再成立，矩阵元可以不为零，背散射打开，电导随之下降。</li>
+        </ol>
+        <p class="dres"><b>结论</b>保护的不是"没有杂质"，而是"杂质也不能让电子掉头"。判据是时间反演对称性，而不是样品的干净程度。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"边缘态怕杂质，所以只能做在极干净的材料里。"</s> 非磁杂质对螺旋边缘态几乎无影响——这正是它比普通导线优越的地方。真正致命的是<b>磁性</b>杂质和磁场，它们破坏时间反演对称性。</p></div>
   </div>
 </section>
@@ -1170,6 +1473,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <div class="oneline"><b>一句话</b>在拓扑表面，自旋方向被飞行方向唯一确定——它永远横在动量上，翻不过来。</div>
     </div>
 
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">自旋如何被"钉"在动量上</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>表面没有质量。</b>表面打破反演对称，二维电子气由无质量狄拉克方程描述：<span class="fx">H = ħv<sub>F</sub>(σ<sub>x</sub>k<sub>y</sub> − σ<sub>y</sub>k<sub>x</sub>)</span>。</li>
+          <li><b>能谱。</b><span class="fx">E<sub>±</sub> = ±ħv<sub>F</sub>|k|</span>：上下两个锥在 k = 0 相接，这就是狄拉克锥。</li>
+          <li><b>本征态自旋。</b>解出来 <span class="fx">⟨σ⟩ = (k<sub>y</sub>, −k<sub>x</sub>, 0)/|k|</span>：永远垂直于 k、躺在表面内。动量转 90°，自旋也转 90°。</li>
+          <li><b>绕一圈。</b>动量绕圆一周，自旋跟着转 2π；波函数拿到 e<sup>iπ</sup> = −1，对应 <b>Berry 相位 π</b>——是普通费米子的两倍。</li>
+          <li><b>半个量子。</b>一个表面只给半个量子化霍尔电导 e²/2h；薄膜上下两个表面配对，才凑成整数 e²/h。这就是拓扑磁电效应。</li>
+          <li><b>数一数。</b>Bi₂Se₃ 的 v<sub>F</sub> ≈ 5×10⁵ m/s，锥比石墨烯略缓；体能隙约 0.3 eV，表面态落在能隙中间，所以"体内绝缘、表面导电"。</li>
+        </ol>
+        <p class="dres"><b>结论</b>在拓扑表面，知道电子往哪飞就知道自旋朝哪：翻转动量还是翻转自旋，被几何绑死。这正是不用磁场就能产生自旋流的物理基础。</p>
+      </div>
+    </details>
+
     <div class="myth"><b>常见误解</b><p><s>"能隙小就是拓扑绝缘体。"</s> 拓扑性质由能带的<b>反转结构与对称性</b>决定，与能隙大小无关。硅的能隙 1.1 eV 却不拓扑；Bi₂Se₃ 的能隙只有 0.3 eV 却是拓扑绝缘体。判据是不变量，不是数值。</p></div>
   </div>
 </section>
@@ -1210,6 +1533,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">对自旋 1/2，沿闭合路径一圈的 Berry 相位是 <code>|γ| = Ω/2</code>——符号取决于取哪个本征态、以及沿哪个方向绕行。Ω 是路径在 Bloch 球上围出的立体角。对极角 θ₀ 的纬度圆，<code>Ω = 2π(1 − cos θ₀)</code>，于是 <code>|γ| = π(1 − cos θ₀)</code>。<br>它有一个漂亮的经典对应：<b>傅科摆</b>。摆面在一天里转过的角度，正是它所在纬度圈围出的立体角。Berry 相位就是量子版的傅科摆。<br>更重要的推论：γ 只依赖路径的几何，于是可以沿整个布里渊区积分，得到一个只取整数值的量——这正是拓扑不变量的来源。</p>
       <div class="oneline"><b>一句话</b>相位里有几何，几何里藏着整数——这就是拓扑。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">相位从哪来，为什么只和路径有关</span>
+        <span class="dmin">6 步 · 约 5 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>绝热演化。</b>让参数（这里是磁场方向）慢慢走一圈，态写成 <span class="fx">|ψ(t)⟩ = e<sup>−i∫Edt/ħ</sup>·e<sup>iγ</sup>|u(R(t))⟩</span>。</li>
+          <li><b>代入方程。</b>动力学相位被第一项吃掉，剩下的正是几何相位 <span class="fx">γ = i∮⟨u|∇<sub>R</sub>u⟩·dR</span>——Berry 联络沿路径的积分。</li>
+          <li><b>自旋 1/2 的结果。</b><span class="fx">γ = −Ω/2</span>，Ω 是路径在 Bloch 球上围出的立体角（"减号"取决于绕行方向与本征态的选择）。</li>
+          <li><b>纬度圆。</b>极角 θ₀ 的纬度圆围出 <span class="fx">Ω = 2π(1 − cosθ₀)</span>，于是 <span class="fx">|γ| = π(1 − cosθ₀)</span>。</li>
+          <li><b>两点检验。</b>θ₀ = 90°（赤道）→ Ω = 2π → γ = π；θ₀ → 0（贴近北极）→ Ω → 0 → γ → 0。仿真里两个读数正是这两条。</li>
+          <li><b>取整。</b>把 γ 在整个布里渊区上积分，得到 Chern 数 <span class="fx">C = (1/2π)∮F d²k ∈ ℤ</span>。它只能取整数，不能连续变化——所以相只能整体跳变。</li>
+        </ol>
+        <p class="dres"><b>结论</b>几何相位是"整数"的种子：它只依赖路径的几何，于是可以在整个布里渊区上积分出一个拓扑不变量。傅科摆是它的经典版本。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"相位可以靠调节时间任意改变。"</s> 动力学相位 e<sup>−iEt/ħ</sup> 确实随时间和能量变化；Berry 相位不同，它只由参数空间里的路径决定，与走得多快、能量多少都无关。</p></div>
   </div>
@@ -1257,6 +1600,26 @@ footer p{margin:0 0 14px;max-width:80ch}
       <p class="caption">旋转波近似下，从 |↓⟩ 出发的翻转概率是 <code>P<sub>↑</sub>(t) = Ω²/(Ω²+Δ²) · sin²(√(Ω²+Δ²)·t/2)</code>。Ω 是拉比频率，Δ 是失谐：Δ = 0 时能完全翻转，Δ 越大翻转越不完全、振荡反而越快。<br>现实中的敌人是退相干。硅量子点里 T₂* 约微秒量级，自旋回波可以把 T₂ 拉长到上百微秒；单比特门保真度已经超过 99.9%，而且能借用成熟的 CMOS 工艺——这是自旋量子比特最被看好的理由。</p>
       <div class="oneline"><b>一句话</b>自旋不只是"存"信息，它还能被精确地"算"。</div>
     </div>
+
+        <details class="derive">
+      <summary>
+        <span class="dtag">推导</span>
+        <span class="dttl">拉比振荡与 π 脉冲的来历</span>
+        <span class="dmin">6 步 · 约 4 分钟</span>
+        <span class="dico" aria-hidden="true"></span>
+      </summary>
+      <div class="dbody">
+        <ol class="dsteps">
+          <li><b>二能级。</b>无驱动时 <span class="fx">H<sub>0</sub> = −(ħω<sub>0</sub>/2)σ<sub>z</sub></span>；加一束横向驱动 B₁cos(ωt)，耦合项是 <span class="fx">−(ħΩ/2)cos(ωt)σ<sub>x</sub></span>。</li>
+          <li><b>旋转坐标系。</b>换到以 ω 转的坐标系，并用旋转波近似丢掉 2ω 的快项，得到 <span class="fx">H<sub>eff</sub> = (ħ/2)(−Δσ<sub>z</sub> + Ωσ<sub>x</sub>)</span>，其中 Δ = ω − ω₀。</li>
+          <li><b>等效磁场。</b>这相当于一个方向为 (Ω, 0, Δ) 的静场；自旋绕它进动，进动频率是 <span class="fx">√(Ω² + Δ²)</span>。</li>
+          <li><b>翻转概率。</b>从 |↓⟩ 出发：<span class="fx">P<sub>↑</sub>(t) = Ω²/(Ω²+Δ²)·sin²(√(Ω²+Δ²)·t/2)</span>。</li>
+          <li><b>脉冲长度。</b>让 sin² 取到 1：t<sub>π</sub> = π/Ω，一次完整翻转（π 脉冲）；t = π/(2Ω) 是 π/2 脉冲，把 |↓⟩ 变成叠加态。</li>
+          <li><b>失谐的代价。</b>Δ ≠ 0 时峰值掉到 Ω²/(Ω²+Δ²)，而且振荡变快——这正是仿真里两条曲线随 Δ 变化的来源。现实中的敌人是退相干：T₂* 来自低频噪声，回波能把可逆部分救回来。</li>
+        </ol>
+        <p class="dres"><b>结论</b>操控自旋就是让它绕一个人造磁场转，转多久决定翻多少；频率对了翻得干净，失谐了翻不满但转得更快。</p>
+      </div>
+    </details>
 
     <div class="myth"><b>常见误解</b><p><s>"量子比特必须用超导电路。"</s> 自旋本身就是二能级系统：硅中的单电子自旋、NV 色心、核自旋都可以做量子比特，而且相干时间长、可微缩。超导只是其中一条技术路线。</p></div>
   </div>
